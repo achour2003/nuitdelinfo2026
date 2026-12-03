@@ -42,7 +42,9 @@ export function hintFor(progress: Progress, era: Era): string {
     case 'watch-intro':
       return "Regarde l'introduction, ou passe-la avec la touche Échap.";
     case 'use-machine':
-      return `Tu as assez de données : approche-toi du prototype lumineux au centre et appuie sur E (ou clique dessus) pour gagner : ${era.component.name}.`;
+      return era.puzzle === 'breakout'
+        ? `Tu as assez de données ! Va jouer à la borne d'arcade (lumière rose, contre le mur de gauche) et gagne : ${era.component.name}.`
+        : `Tu as assez de données : approche-toi de la station de réparation au centre et appuie sur E pour gagner : ${era.component.name}.`;
     case 'solve-puzzle':
       return `Résous l'épreuve du prototype pour obtenir : ${era.component.name}.`;
     case 'wait':

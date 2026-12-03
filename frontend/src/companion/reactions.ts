@@ -19,6 +19,7 @@ export type Situation =
   | 'hint'
   | 'idle'
   | 'aiOff'
+  | 'arcadeHint'
   | 'ending';
 
 interface ReactionDef {
@@ -32,7 +33,7 @@ export const REACTIONS: Record<Situation, ReactionDef> = {
     mood: 'happy',
     priority: 'important',
     lines: [
-      "Bip ! Moi c'est Tiko. Explore les exposés (clic ou touche E), puis active le prototype au centre. Touche H si tu es perdu·e.",
+      "Bip ! Moi c'est Tiko, je flotte juste à côté de toi. Examine les exposés (vise-les et appuie sur E), puis on répare le prototype. Touche H si tu es perdu·e.",
     ],
   },
   eraEnter: {
@@ -93,6 +94,13 @@ export const REACTIONS: Record<Situation, ReactionDef> = {
     mood: 'neutral',
     priority: 'important',
     lines: ["Mode dégradé : mon IA est coupée, je réponds avec mes fiches. Le musée reste 100 % jouable."],
+  },
+  arcadeHint: {
+    mood: 'surprised',
+    priority: 'important',
+    lines: [
+      "Le composant de cette salle n'est pas ici… Il est coincé dans la borne d'arcade, contre le mur ! Gagne une partie de Casse-Temps pour le récupérer.",
+    ],
   },
   ending: {
     mood: 'happy',
