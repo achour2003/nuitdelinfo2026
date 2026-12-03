@@ -53,6 +53,30 @@ describe("AI routes", () => {
     expect(typeof res.json().model).toBe("string");
   });
 
+  it("POST /ai/feedback stores a rating (201) and rejects bad input (400)", async () => {
+    const ok = await app.inject({
+      method: "POST",
+      url: "/ai/feedback",
+      payload: { interactionId: "abc", rating: "up" },
+    });
+    expect(ok.statusCode).toBe(201);
+    const bad = await app.inject({
+      method: "POST",
+      url: "/ai/feedback",
+      payload: { interactionId: "abc", rating: "nope" },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it("POST /ai/ask returns an interaction id for feedback", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/ai/ask",
+      payload: { question: "what was big in 2006?", era: "2006" },
+    });
+    expect(typeof res.json().id).toBe("string");
+  });
+
   it("GET /ai/jury lists 3 queries + 1 trap", async () => {
     const res = await app.inject({ method: "GET", url: "/ai/jury" });
     expect(res.statusCode).toBe(200);

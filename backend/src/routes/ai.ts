@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { ERAS, type AskRequest } from "../../../shared/ai";
 import { ask, copilotMeta, type LogFn } from "../ai/ask";
 import { JURY_QUERIES } from "../ai/juryQueries";
+import { recordFeedback, validateFeedback } from "../mlops/feedback";
+import type { Feedback } from "../../../shared/ai";
 
 const VALID_INTENTS = ["explain", "diagnose", "repair", "hint"];
 
@@ -36,4 +38,12 @@ export function registerAiRoutes(app: FastifyInstance, log?: LogFn): void {
 
   // GET /ai/jury -> the 3 example queries + 1 trap for the demo.
   app.get("/ai/jury", async () => JURY_QUERIES);
+
+  // POST /ai/feedback -> capture 👍/👎 on an answer (MLOps data gathering).
+  app.post("/ai/feedback", async (request, reply) => {
+    const err = validateFeedback(request.body);
+    if (err) return reply.code(400).send({ error: err });
+    const stored = recordFeedback(request.body as Feedback);
+    return reply.code(201).send(stored);
+  });
 }

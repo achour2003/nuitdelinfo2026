@@ -32,6 +32,7 @@ export async function ask(
 ): Promise<AskResponse> {
   const started = Date.now();
   const intent = req.intent ?? "explain";
+  const id = crypto.randomUUID();
 
   const finish = (
     answer: string,
@@ -39,6 +40,7 @@ export async function ask(
     opts: { usedAI: boolean; calls: number; guard?: string; docs?: { title: string; score: number }[] },
   ): AskResponse => {
     trace({
+      id,
       ts: new Date().toISOString(),
       era: req.era,
       intent,
@@ -52,6 +54,7 @@ export async function ask(
       answer,
     });
     return {
+      id,
       answer,
       usedAI: opts.usedAI,
       source,

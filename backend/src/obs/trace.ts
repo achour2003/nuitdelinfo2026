@@ -9,6 +9,7 @@ import { dirname } from "node:path";
  */
 
 export interface Trace {
+  id: string;
   ts: string;
   era: string;
   intent: string;

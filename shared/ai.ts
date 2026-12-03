@@ -28,6 +28,8 @@ export interface AskRequest {
 export type AnswerSource = "ai" | "fallback";
 
 export interface AskResponse {
+  /** Unique id for this interaction — reference it when sending feedback. */
+  id: string;
   /** The companion's reply, already short + kid-friendly. */
   answer: string;
   /** True only when the live model produced this answer. */
@@ -38,6 +40,14 @@ export interface AskResponse {
   calls: number;
   /** The companion's own statement of uncertainty/limits, surfaced in-UI. */
   uncertainty: string;
+}
+
+/** Player feedback on a companion answer — fuels MLOps refinement. */
+export interface Feedback {
+  /** The AskResponse.id this feedback is about. */
+  interactionId: string;
+  rating: "up" | "down";
+  note?: string;
 }
 
 /** Data for the "How our copilot works" page (défi A requirement). */
