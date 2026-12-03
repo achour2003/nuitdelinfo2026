@@ -44,7 +44,7 @@ function latestSection(entry: LogEntry): string[] {
   if (entry.requestId) lines.push(`- Request id: \`${entry.requestId}\``);
   if (entry.sessionId) lines.push(`- Session id: \`${entry.sessionId}\``);
   if (breadcrumbs?.length) {
-    lines.push('', '### What the user did just before');
+    lines.push('', '### What the user did just before (times in UTC)');
     for (const crumb of breadcrumbs.slice(-10)) lines.push(`1. \`${crumb.at.slice(11, 19)}\` ${crumb.type}: ${crumb.message}`);
   }
   if (trace) lines.push('', '### Stack', '```', trace, '```');

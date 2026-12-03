@@ -12,7 +12,7 @@ export default defineConfig({
       include: ['src/**/*.ts', '**/shared/*.ts'],
       allowExternal: true,
       // Entry point only wires things together; covered by the app tests.
-      exclude: ['src/server.ts'],
+      exclude: ['src/server.ts', 'src/demo/seed-cli.ts'],
     },
   },
 });

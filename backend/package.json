@@ -6,7 +6,8 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "demo:seed": "tsx src/demo/seed-cli.ts"
   },
   "license": "MIT",
   "description": "Museum of Time backend: logging (défi D), game progress, score.",
