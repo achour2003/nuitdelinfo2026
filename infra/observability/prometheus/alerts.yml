@@ -1,0 +1,71 @@
+groups:
+  - name: availability
+    rules:
+      - alert: ServiceDown
+        expr: probe_success == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} ne répond plus"
+          description: "Sonde HTTP en échec depuis 2 min. Voir docs/runbook.md §3."
+
+      - alert: ScrapeTargetDown
+        expr: up{job=~"backend|node|cadvisor|loki"} == 0
+        for: 3m
+        labels: { severity: warning }
+        annotations:
+          summary: "Cible {{ $labels.job }} injoignable"
+
+      - alert: ContainerRestarting
+        expr: increase(container_start_time_seconds{name=~"museum-.*"}[10m]) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: "Le conteneur {{ $labels.name }} redémarre en boucle"
+
+  - name: backend
+    rules:
+      - alert: HighHttp5xxRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Plus de 5 % de réponses 5xx sur le backend"
+
+      - alert: SlowBackend
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 de latence backend > 2 s"
+
+  - name: host
+    rules:
+      - alert: DiskAlmostFull
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) < 0.10
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Disque / à moins de 10 % libre"
+
+      - alert: HighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "RAM utilisée > 90 %"
+
+      - alert: HighCpu
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU > 90 % depuis 10 min"
+
+      - alert: TlsCertExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 7 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "Certificat TLS expire dans moins de 7 jours"
