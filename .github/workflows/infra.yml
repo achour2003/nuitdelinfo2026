@@ -57,6 +57,21 @@ jobs:
       - name: caddy validate
         run: docker run --rm -e DOMAIN=example.com -e ACME_EMAIL=ops@example.com -v "$PWD/infra/caddy:/etc/caddy" caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile
 
+  k8s:
+    name: k8s manifests (kustomize + kubeconform)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render and validate
+        run: |
+          [ -d infra/k8s ] || { echo "pas encore de manifests k8s"; exit 0; }
+          docker run --rm -v "$PWD/infra/k8s:/k" registry.k8s.io/kubectl:v1.33.0 kustomize /k > /tmp/museum.yaml
+          docker run --rm -v /tmp:/w ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.33.0 /w/museum.yaml
+      - name: Deploy scripts syntax
+        run: |
+          [ -d infra/k8s ] || exit 0
+          for f in infra/k8s/museum-deploy infra/k8s/*.sh; do bash -n "$f"; done
+
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
