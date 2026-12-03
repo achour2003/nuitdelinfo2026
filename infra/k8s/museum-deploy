@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Commande FORCÉE pour la clé SSH du CD (authorized_keys: command="/usr/local/bin/museum-deploy").
+# Le CD ne peut rien faire d'autre que :
+#   deploy <backend|frontend> <tag>   met à jour l'image, attend le rollout, rollback auto si KO
+#   rollback <backend|frontend>       revient à la révision précédente
+#   status                            état des déploiements
+# Droits Kubernetes : ServiceAccount museum-deployer (namespace museum uniquement).
+set -euo pipefail
+export KUBECONFIG=/home/museum-deploy/.kube/museum-deployer.yaml
+NS=museum
+IMAGE_PREFIX=ghcr.io/achour2003/nuitdelinfo2026
+TIMEOUT=${ROLLOUT_TIMEOUT:-180s}
+
+log() { printf '%s [museum-deploy] %s\n' "$(date -u +%FT%TZ)" "$*"; }
+
+# Poka-yoke : les arguments viennent du réseau, on les valide strictement.
+read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-${*:-status}}"
+action=${ARGS[0]:-status}; svc=${ARGS[1]:-}; tag=${ARGS[2]:-}
+case "$svc" in ""|backend|frontend) ;; *) log "service refusé: $svc"; exit 2 ;; esac
+[[ -z "$tag" || "$tag" =~ ^[A-Za-z0-9._-]{1,72}$ ]] || { log "tag refusé"; exit 2; }
+
+case "$action" in
+  deploy)
+    [ -n "$svc" ] && [ -n "$tag" ] || { log "usage: deploy <service> <tag>"; exit 2; }
+    log "deploy $svc → $tag"
+    kubectl -n "$NS" set image "deployment/$svc" "$svc=$IMAGE_PREFIX-$svc:$tag"
+    kubectl -n "$NS" annotate "deployment/$svc" kubernetes.io/change-cause="deploy $tag" --overwrite >/dev/null
+    if kubectl -n "$NS" rollout status "deployment/$svc" --timeout="$TIMEOUT"; then
+      log "OK $svc $tag"
+    else
+      log "rollout KO → rollback (Jidoka)"
+      kubectl -n "$NS" logs "deployment/$svc" --tail=40 || true
+      kubectl -n "$NS" rollout undo "deployment/$svc"
+      kubectl -n "$NS" rollout status "deployment/$svc" --timeout="$TIMEOUT" || true
+      exit 1
+    fi ;;
+  rollback)
+    [ -n "$svc" ] || { log "usage: rollback <service>"; exit 2; }
+    kubectl -n "$NS" rollout undo "deployment/$svc" && kubectl -n "$NS" rollout status "deployment/$svc" --timeout="$TIMEOUT" ;;
+  status)
+    kubectl -n "$NS" get deploy,pods -o wide ;;
+  *) log "action refusée: $action"; exit 2 ;;
+esac
