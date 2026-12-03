@@ -1,0 +1,177 @@
+# Stack de production — The Museum of Time
+# Sur le VPS : /opt/museum/docker-compose.yml (+ .env à côté).
+# Profils : `backend`, `frontend` (app) ; l'observabilité et Caddy tournent toujours.
+#   docker compose --profile backend --profile frontend up -d
+
+name: museum
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-common: &common
+  restart: unless-stopped
+  logging: *logging
+  networks: [museum]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # ───────────────────────────── Application ─────────────────────────────
+  backend:
+    <<: *common
+    profiles: [backend]
+    image: ${IMAGE_PREFIX:-ghcr.io/achour2003/nuitdelinfo2026}-backend:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/backend.Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_PATH: /app/data/museum.db
+      AI_ENABLED: ${AI_ENABLED:-true}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      APP_VERSION: ${IMAGE_TAG:-dev}
+    volumes:
+      - backend-data:/app/data
+    labels:
+      logging.component: backend
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  frontend:
+    <<: *common
+    profiles: [frontend]
+    image: ${IMAGE_PREFIX:-ghcr.io/achour2003/nuitdelinfo2026}-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+    read_only: true
+    tmpfs: [/tmp]
+    labels:
+      logging.component: frontend-nginx
+    deploy:
+      resources:
+        limits: { memory: 128m }
+
+  # ───────────────────────────── Edge ─────────────────────────────
+  caddy:
+    <<: *common
+    image: caddy:2.8-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    labels:
+      logging.component: caddy
+
+  # ───────────────────────────── Observabilité ─────────────────────────────
+  prometheus:
+    <<: *common
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    labels:
+      logging.component: prometheus
+
+  alertmanager:
+    <<: *common
+    image: prom/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./secrets:/etc/alertmanager/secrets:ro
+      - alertmanager-data:/alertmanager
+    labels:
+      logging.component: alertmanager
+
+  loki:
+    <<: *common
+    image: grafana/loki:3.2.1
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    labels:
+      logging.component: loki
+
+  promtail:
+    <<: *common
+    image: grafana/promtail:3.2.1
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./observability/promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      logging.component: promtail
+
+  grafana:
+    <<: *common
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD manquant}
+      GF_SERVER_ROOT_URL: https://grafana.${DOMAIN:-localhost}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cafe-errors.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    labels:
+      logging.component: grafana
+
+  node-exporter:
+    <<: *common
+    image: prom/node-exporter:v1.8.2
+    command: ["--path.rootfs=/host"]
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    labels:
+      logging.component: node-exporter
+
+  cadvisor:
+    <<: *common
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    devices: ["/dev/kmsg"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    labels:
+      logging.component: cadvisor
+
+  blackbox:
+    <<: *common
+    image: prom/blackbox-exporter:v0.25.0
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./observability/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    labels:
+      logging.component: blackbox
+
+networks:
+  museum:
+
+volumes:
+  backend-data:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  alertmanager-data:
+  loki-data:
+  grafana-data:
