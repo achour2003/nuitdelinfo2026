@@ -25,6 +25,21 @@ describe('Database', () => {
     second.close();
   });
 
+  it('migrates an old database forward and is idempotent', async () => {
+    const db = await Database.open(':memory:');
+    expect(db.version).toBe(2);
+    expect(db.migrate(['SELECT 1', 'SELECT 1'])).toBe(0);
+    expect(db.migrate(['SELECT 1', 'SELECT 1', 'CREATE TABLE extra (x)'])).toBe(1);
+    expect(db.version).toBe(3);
+  });
+
+  it('rolls back a failed migration', async () => {
+    const db = await Database.open(':memory:');
+    expect(() => db.migrate(['', '', 'CREATE TABLE half (x); NOT SQL'])).toThrow(DbError);
+    expect(db.version).toBe(2);
+    expect(db.get("SELECT name FROM sqlite_master WHERE name = 'half'")).toBeUndefined();
+  });
+
   it('wraps SQL failures in DbError with the statement', async () => {
     const db = await Database.open(':memory:');
     let caught: unknown;
@@ -47,6 +62,9 @@ describe('loadConfig', () => {
       corsOrigins: ['http://localhost:5173'],
       enableDebugRoutes: false,
       adminToken: undefined,
+      slowRequestMs: 1500,
+      clientLogsPerMinute: 120,
+      retentionDays: 30,
     });
   });
 

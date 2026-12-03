@@ -1,7 +1,13 @@
 import type { LogComponent, LogEntry, LogLevel } from '../../../shared/types';
-import type { LogStore } from './logStore';
+import type { LogService } from './logService';
 
 type Context = Record<string, unknown>;
+
+/** Correlation ids attached to an entry. */
+export interface Correlation {
+  requestId?: string;
+  sessionId?: string;
+}
 
 /**
  * The one logger every backend module uses (défi D).
@@ -10,9 +16,15 @@ type Context = Record<string, unknown>;
  */
 export class Logger {
   constructor(
-    private readonly store: LogStore,
+    private readonly service: LogService,
     private readonly fallback: Pick<Console, 'error'> = console,
+    private readonly correlation: Correlation = {},
   ) {}
+
+  /** A logger that tags every entry with these ids (e.g. per request). */
+  with(correlation: Correlation): Logger {
+    return new Logger(this.service, this.fallback, { ...this.correlation, ...correlation });
+  }
 
   error(component: LogComponent, message: string, context?: Context): LogEntry | undefined {
     return this.write('error', component, message, context);
@@ -33,7 +45,7 @@ export class Logger {
     context?: Context,
   ): LogEntry | undefined {
     try {
-      return this.store.insert({ level, component, message, context });
+      return this.service.record({ level, component, message, context, ...this.correlation }).entry;
     } catch (storeError) {
       this.fallback.error('[logger] could not store log entry', {
         entry: { level, component, message, context },
@@ -51,6 +63,7 @@ export function describeError(error: unknown): Context {
       name: error.name,
       message: error.message,
       stack: error.stack?.split('\n').slice(0, 8).join('\n'),
+      ...(error.cause ? { cause: describeError(error.cause) } : {}),
     };
   }
   return { message: String(error) };

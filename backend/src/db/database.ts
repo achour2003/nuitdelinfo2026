@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import initSqlJs, { type Database as SqlJsDatabase, type SqlValue } from 'sql.js';
-import { SCHEMA } from './schema';
+import { MIGRATIONS } from './schema';
 
 export type Params = SqlValue[];
 export type Row = Record<string, SqlValue>;
@@ -41,8 +41,41 @@ export class Database {
     const inMemory = path === ':memory:';
     const data = !inMemory && existsSync(path) ? readFileSync(path) : undefined;
     const database = new Database(new SQL.Database(data), path);
-    database.db.exec(SCHEMA);
+    database.migrate(MIGRATIONS);
     return database;
+  }
+
+  /** Schema version, from `PRAGMA user_version`. */
+  get version(): number {
+    return Number(this.get('PRAGMA user_version')?.user_version ?? 0);
+  }
+
+  /** Applies the migrations not applied yet, each in its own transaction. */
+  migrate(migrations: readonly string[]): number {
+    const from = this.version;
+    for (let index = from; index < migrations.length; index++) {
+      const sql = migrations[index];
+      this.transaction(() => {
+        this.wrap(sql, () => this.db.exec(sql));
+        this.db.exec(`PRAGMA user_version = ${index + 1}`);
+      });
+    }
+    const applied = Math.max(migrations.length - from, 0);
+    if (applied > 0) this.scheduleSave();
+    return applied;
+  }
+
+  /** Runs `fn` atomically: all its statements are kept, or none. */
+  transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN');
+    try {
+      const result = fn();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   /** Runs a write statement and returns the new row id. */

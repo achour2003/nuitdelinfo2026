@@ -29,30 +29,145 @@ export const LOG_COMPONENTS = [
 ] as const;
 export type LogComponent = (typeof LOG_COMPONENTS)[number];
 
+/** Header the frontend sends on every API call so its errors and the backend's can be joined. */
+export const SESSION_HEADER = 'x-session-id';
+/** Header carrying the request id; the backend echoes it on every response. */
+export const REQUEST_HEADER = 'x-request-id';
+
 export interface LogEntry {
   id: number;
-  /** ISO 8601, UTC. */
+  /** ISO 8601, UTC, set by the server. */
   timestamp: string;
   level: LogLevel;
   component: LogComponent;
   message: string;
-  /** Free-form diagnostic data: stack, url, request id, SQL, era… */
+  /** Free-form diagnostic data: stack, url, SQL, era, breadcrumbs… Secrets are redacted. */
   context?: Record<string, unknown>;
+  /** Groups identical errors into one issue. Only set for warn and error. */
+  fingerprint?: string;
+  /** The HTTP request that produced it, if any. */
+  requestId?: string;
+  /** The browser tab session, joins frontend and backend events. */
+  sessionId?: string;
 }
 
-/** Body of `POST /logs` (the server sets id and timestamp). */
-export type NewLogEntry = Omit<LogEntry, 'id' | 'timestamp'>;
+/** What a caller sends; the server adds id, timestamp and fingerprint. */
+export interface NewLogEntry {
+  level: LogLevel;
+  component: LogComponent;
+  message: string;
+  context?: Record<string, unknown>;
+  requestId?: string;
+  sessionId?: string;
+}
 
 /** Query of `GET /logs`. All filters optional. */
 export interface LogQuery {
   /** ISO date; only entries at or after it. */
   since?: string;
+  /** ISO date; only entries before it. */
+  until?: string;
   /** Shortcut for `since`: entries from the last N days. */
   days?: number;
   component?: LogComponent;
   level?: LogLevel;
+  requestId?: string;
+  sessionId?: string;
+  fingerprint?: string;
+  /** Text search in the message. */
+  q?: string;
   /** Max entries returned, newest first. */
   limit?: number;
+}
+
+/** What the user did just before an error, recorded by the browser client. */
+export interface Breadcrumb {
+  /** ISO time on the client. */
+  at: string;
+  type: 'navigation' | 'click' | 'api' | 'game' | 'companion' | 'console';
+  message: string;
+  data?: Record<string, unknown>;
+}
+
+/** Body of `POST /logs/batch` (what the browser client sends). */
+export interface ClientLogBatch {
+  sessionId: string;
+  entries: Array<NewLogEntry & { clientTime?: string; breadcrumbs?: Breadcrumb[] }>;
+}
+
+// ---------- Issues: identical errors grouped together ----------
+
+export const ISSUE_STATUSES = ['open', 'acknowledged', 'resolved'] as const;
+export type IssueStatus = (typeof ISSUE_STATUSES)[number];
+
+export type TeamMember = 'Abdelhamid' | 'Amine' | 'Oussama' | 'Achour';
+
+/** Rule-based (not AI) explanation of a known error signature. */
+export interface Diagnosis {
+  ruleId: string;
+  cause: string;
+  action: string;
+  owner: TeamMember;
+  confidence: 'high' | 'medium' | 'low';
+}
+
+export interface Issue {
+  fingerprint: string;
+  component: LogComponent;
+  level: LogLevel;
+  title: string;
+  firstSeen: string;
+  lastSeen: string;
+  count: number;
+  /** Distinct browser sessions hit by it. */
+  sessions: number;
+  status: IssueStatus;
+  /** It was resolved, then happened again. */
+  regressed: boolean;
+  note?: string;
+  diagnosis: Diagnosis;
+}
+
+export interface IssueDetail extends Issue {
+  /** Newest first. */
+  occurrences: LogEntry[];
+  /** Counts for the last 24 hours, oldest hour first. */
+  hourly: number[];
+}
+
+export interface IssueUpdate {
+  status?: IssueStatus;
+  note?: string;
+}
+
+// ---------- Stats for the console ----------
+
+export type HealthStatus = 'ok' | 'degraded' | 'down';
+
+export interface ComponentHealth {
+  component: LogComponent;
+  status: HealthStatus;
+  errorsLastHour: number;
+  errorsLastDay: number;
+  lastErrorAt?: string;
+}
+
+export interface StatsBucket {
+  start: string;
+  error: number;
+  warn: number;
+  info: number;
+}
+
+export interface LogStats {
+  from: string;
+  to: string;
+  bucketMinutes: number;
+  buckets: StatsBucket[];
+  /** Bucket starts where errors are far above normal. */
+  spikes: string[];
+  components: ComponentHealth[];
+  openIssues: number;
 }
 
 // ---------- Game model ----------
