@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: museum
+  labels:
+    app.kubernetes.io/part-of: museum-of-time
+    # Pod Security Standards : niveau le plus strict (non-root, pas d'escalade, seccomp).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
