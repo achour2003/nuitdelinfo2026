@@ -4,6 +4,7 @@ import { FALLBACK_UNCERTAINTY } from "./fallbacks";
 import { retrieve } from "../rag/retriever";
 import { guardGrounding, guardInput, guardOutput } from "../guardrails/guardrails";
 import { scriptedEngine } from "../engine/scripted";
+import { selectEngine } from "../engine";
 import type { AiEngine } from "../engine/types";
 import { trace } from "../obs/trace";
 
@@ -27,7 +28,7 @@ const noopLog: LogFn = () => {};
 export async function ask(
   req: AskRequest,
   log: LogFn = noopLog,
-  engine: AiEngine = scriptedEngine,
+  engine: AiEngine = selectEngine(),
 ): Promise<AskResponse> {
   const started = Date.now();
   const intent = req.intent ?? "explain";

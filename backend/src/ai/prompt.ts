@@ -32,6 +32,30 @@ export function buildSystem(era: Era, intent: AskIntent, context?: string): stri
     .join("\n");
 }
 
+/**
+ * Grounded system prompt built from ALREADY-RETRIEVED docs (RAG). Used by the
+ * local model engines (Ollama, WebLLM) so generation can only speak facts the
+ * retriever surfaced — the anti-hallucination contract.
+ */
+export function buildGroundedSystem(
+  era: Era,
+  context: { title: string; text: string; projected: boolean }[],
+): string {
+  const facts = context
+    .map((d) => `- ${d.text}${d.projected ? " [projection — not certain]" : ""}`)
+    .join("\n");
+  return [
+    "You are the AI companion robot in an interactive 'Museum of Time'.",
+    `The player is in era ${era}, repairing a time-prototype to get home to 2046.`,
+    "Answer in 1-2 short sentences a 12-year-old understands. No preamble.",
+    "Use ONLY these facts; if they don't cover the question, say you're not sure.",
+    "Never invent dates. Treat anything marked [projection] as an educated guess.",
+    "",
+    "FACTS:",
+    facts,
+  ].join("\n");
+}
+
 /** The companion's uncertainty line when the LIVE model answered (défi A). */
 export const AI_UNCERTAINTY =
   "I'm an AI, so double-check me on exact dates — and remember the future eras are informed guesses, not certainty.";
