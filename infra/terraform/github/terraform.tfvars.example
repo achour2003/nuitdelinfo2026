@@ -1,0 +1,4 @@
+# cp terraform.tfvars.example terraform.tfvars
+# sonar_check        = "SonarCloud Code Analysis"   # une fois le workflow Toyota passé
+# required_approvals = 1
+# enforce_admins     = true
