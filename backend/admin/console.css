@@ -245,6 +245,8 @@ input[type="search"] { width: 200px; }
   content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--warn);
 }
 .issue.level-error::before { background: var(--error); }
+.issue.level-info::before { background: var(--ok); }
+.issue.player .title { font-family: var(--mono); font-weight: 500; font-size: 13px; }
 .issue:hover { background: var(--ink-3); }
 .issue[aria-current="true"] { background: var(--ink-3); border-color: var(--line); }
 .issue .title { font-weight: 600; overflow-wrap: anywhere; }
@@ -374,6 +376,7 @@ pre.code .dim { color: var(--faint); }
   padding: 10px 14px; max-width: 360px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); animation: rise 0.25s ease-out;
 }
 .toast.ok { border-left-color: var(--ok); }
+.toast.warn { border-left-color: var(--warn); }
 .toast strong { display: block; font-size: 13px; }
 .toast span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
@@ -420,3 +423,12 @@ dialog textarea { width: 100%; background: #0b0e13; border: 1px solid var(--line
 }
 
 .actions kbd { margin-left: 4px; font-size: 11px; background: rgba(0, 0, 0, 0.18); border-color: rgba(0, 0, 0, 0.25); color: inherit; opacity: 0.8; }
+
+/* Players: the anti-cheat referee */
+.referee-summary { display: grid; gap: 8px; padding: 6px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.referee-summary p { margin: 0; }
+.rule-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.rule-chips li { display: inline-flex; align-items: center; gap: 5px; cursor: help; }
+.rule-chips .count { font-family: var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
+.timeline .finding { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.timeline .finding code { color: var(--brass-hi); }

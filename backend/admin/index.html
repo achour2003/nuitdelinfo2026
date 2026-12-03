@@ -71,8 +71,9 @@
           <div class="tabs" role="tablist" aria-label="View">
             <button type="button" role="tab" id="tab-issues" aria-controls="list-body" aria-selected="true" data-view="issues">Issues</button>
             <button type="button" role="tab" id="tab-log" aria-controls="list-body" aria-selected="false" data-view="log">Log</button>
+            <button type="button" role="tab" id="tab-players" aria-controls="list-body" aria-selected="false" data-view="players">Players</button>
           </div>
-          <h2 id="list-title" class="visually-hidden">Issues and log entries</h2>
+          <h2 id="list-title" class="visually-hidden">Issues, log entries and players</h2>
           <div class="filters" id="issue-filters">
             <label class="visually-hidden" for="status-filter">Status</label>
             <select id="status-filter">
@@ -80,6 +81,15 @@
               <option value="acknowledged">Acknowledged</option>
               <option value="resolved">Resolved</option>
               <option value="">All statuses</option>
+            </select>
+          </div>
+          <div class="filters" id="player-filters" hidden>
+            <label class="visually-hidden" for="trust-filter">Trust</label>
+            <select id="trust-filter">
+              <option value="">All players</option>
+              <option value="blocked">Blocked</option>
+              <option value="suspicious">Suspicious</option>
+              <option value="clean">Clean</option>
             </select>
           </div>
           <div class="filters" id="log-filters" hidden>
@@ -131,7 +141,7 @@
       <dt><kbd>r</kbd></dt><dd>Resolve (or reopen) the open issue</dd>
       <dt><kbd>c</kbd></dt><dd>Copy the hand-off ticket</dd>
       <dt><kbd>t</kbd></dt><dd>Replay the session of the latest occurrence</dd>
-      <dt><kbd>1</kbd> / <kbd>2</kbd></dt><dd>Issues / Log view</dd>
+      <dt><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></dt><dd>Issues / Log / Players view</dd>
       <dt><kbd>/</kbd></dt><dd>Search the log</dd>
       <dt><kbd>l</kbd></dt><dd>Pause or resume live updates</dd>
       <dt><kbd>Esc</kbd></dt><dd>Clear the time filter or close a dialog</dd>
