@@ -58,4 +58,52 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX idx_issues_last_seen ON issues (last_seen);
   `,
+  // 3: the anti-cheat referee. Runs and their move trace replace the first progress and score tables
+  // (their era and component ids no longer matched the frontend's).
+  `
+  DROP TABLE IF EXISTS progress;
+  DROP TABLE IF EXISTS scores;
+
+  CREATE TABLE players (
+    player_id   TEXT PRIMARY KEY,
+    era_index   INTEGER NOT NULL,
+    discovered  TEXT    NOT NULL,
+    components  TEXT    NOT NULL,
+    ai_enabled  INTEGER NOT NULL,
+    wins        TEXT    NOT NULL,
+    verified    INTEGER NOT NULL,
+    first_seen  TEXT    NOT NULL,
+    last_seen   TEXT    NOT NULL,
+    finished_at TEXT
+  );
+  CREATE INDEX idx_players_last_seen ON players (last_seen);
+
+  CREATE TABLE moves (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id  TEXT NOT NULL,
+    at         TEXT NOT NULL,
+    kind       TEXT NOT NULL,
+    era        TEXT NOT NULL,
+    subject    TEXT,
+    verdict    TEXT NOT NULL,
+    findings   TEXT,
+    request_id TEXT,
+    session_id TEXT
+  );
+  CREATE INDEX idx_moves_player  ON moves (player_id, id);
+  CREATE INDEX idx_moves_verdict ON moves (verdict, at);
+
+  CREATE TABLE scores (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id   TEXT    NOT NULL,
+    era         TEXT    NOT NULL,
+    game        TEXT    NOT NULL,
+    score       INTEGER NOT NULL,
+    won         INTEGER NOT NULL,
+    duration_ms INTEGER,
+    verdict     TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL
+  );
+  CREATE INDEX idx_scores_era ON scores (era, verdict, score DESC);
+  `,
 ];

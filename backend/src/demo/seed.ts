@@ -37,7 +37,7 @@ type Event =
   | { at: number; kind: 'status'; match: string; status: IssueStatus; note?: string };
 
 /** Small deterministic PRNG so the demo looks the same every time. */
-function random(seed: number) {
+export function random(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -71,7 +71,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
   // --- Background: a normal week ---
   for (let t = nowMs - 7 * DAY; t < nowMs - 30 * MINUTE; t += HOUR * (1 + rand() * 2)) {
     const session = id('sess');
-    log(t, { level: 'info', component: 'backend.score', message: 'Component unlocked by casse-site', context: { era: pick(['2006', '2016', '2026']) }, sessionId: session });
+    log(t, { level: 'info', component: 'backend.progress', message: 'Player repaired the prototype (2046 ending)', context: { verified: true }, sessionId: session });
     if (rand() < 0.35) {
       log(t + 2 * MINUTE, {
         level: 'warn',
@@ -88,7 +88,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
         component: 'frontend.minigame',
         message: `Frame rate dropped to ${12 + Math.round(rand() * 10)} fps`,
         sessionId: session,
-        context: { userAgent: pick(BROWSERS), era: '2006' },
+        context: { userAgent: pick(BROWSERS), era: 'e2006' },
       });
     }
   }
@@ -103,7 +103,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
       message: 'Anthropic API returned 429 rate_limit_error, answered with scripted fallback',
       requestId: id('req'),
       sessionId: id('sess'),
-      context: { model: 'claude-opus-4-8', era: '2006', fallback: 'era-2006-intro', retryAfterS: 20 },
+      context: { model: 'claude-opus-4-8', era: 'e2006', fallback: 'era-2006-intro', retryAfterS: 20 },
     });
   }
   events.push({ at: throttle + 40 * MINUTE, kind: 'status', match: 'rate_limit', status: 'acknowledged', note: 'Fallbacks covered users. Oussama cut calls per action from 2 to 1.' });
@@ -134,7 +134,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
       { at: iso(start + 33_000), type: 'click', message: 'Time jump to 2016' },
       { at: iso(start + 35_000), type: 'game', message: 'Entered 2016 room' },
     ];
-    log(start + 31_000, { level: 'info', component: 'backend.progress', message: 'Progress saved', requestId: progressRequest, sessionId: session, context: { era: '2016' } });
+    log(start + 31_000, { level: 'info', component: 'backend.progress', message: 'Progress saved', requestId: progressRequest, sessionId: session, context: { era: 'e2016' } });
     log(start + 36_000, {
       level: 'warn',
       component: 'frontend.scene',
@@ -149,7 +149,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
       message: 'WebGL context lost while rendering era 2016',
       sessionId: session,
       context: {
-        era: '2016',
+        era: 'e2016',
         clientTime: iso(lost - 400),
         gpu: index % 4 === 3 ? 'Mali-G710' : 'Intel(R) UHD Graphics 620',
         fallback2d: false,
@@ -166,7 +166,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
         message: 'Anthropic request timed out after 8000ms, used scripted fallback',
         requestId: aiRequest,
         sessionId: session,
-        context: { model: 'claude-opus-4-8', era: '2016', question: 'What changed with smartphones?', fallback: 'era-2016-smartphone', ms: 8000 },
+        context: { model: 'claude-opus-4-8', era: 'e2016', question: 'What changed with smartphones?', fallback: 'era-2016-smartphone', ms: 8000 },
       });
     }
     if (index === 4 || index === 9) {
@@ -204,7 +204,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
     message: "Cannot read properties of undefined (reading 'bricks')",
     sessionId: breakoutSession,
     context: {
-      era: '2026',
+      era: 'e2026',
       userAgent: BROWSERS[0],
       error: { name: 'TypeError', stack: BRICKS_STACK },
       breadcrumbs: [

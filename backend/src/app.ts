@@ -1,10 +1,9 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
-import { REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
+import { PLAYER_HEADER, REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
 import type { Config } from './config';
 import { Database, DbError } from './db/database';
-import { InvalidProgressError } from './game/progress';
-import { ProgressRepository, ScoreRepository } from './game/repositories';
+import { RefereeService } from './game/refereeService';
 import { generateRequestId, sessionIdOf } from './http/correlation';
 import { describeError, Logger } from './logging/logger';
 import { LogService } from './logging/logService';
@@ -29,6 +28,7 @@ export interface App {
   app: FastifyInstance;
   logger: Logger;
   service: LogService;
+  referee: RefereeService;
 }
 
 /** Routes whose duration is not a performance signal. */
@@ -43,7 +43,7 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   await app.register(cors, {
     origin: config.corsOrigins,
     exposedHeaders: [REQUEST_HEADER],
-    allowedHeaders: ['content-type', SESSION_HEADER, REQUEST_HEADER, 'x-admin-token'],
+    allowedHeaders: ['content-type', SESSION_HEADER, REQUEST_HEADER, PLAYER_HEADER, 'x-admin-token'],
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
   });
 
@@ -68,7 +68,7 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
     const scoped = logger.with({ requestId: request.id, sessionId: sessionIdOf(request) });
     const base = { method: request.method, url: request.url, route: request.routeOptions.url };
 
-    if (error.validation || error instanceof InvalidProgressError) {
+    if (error.validation) {
       scoped.warn('backend.http', `Rejected request: ${error.message}`, base);
       return reply.status(400).send({ error: error.message, requestId: request.id });
     }
@@ -99,15 +99,11 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   });
   await app.register(issueRoutes, { service, logger, adminToken: config.adminToken });
   await app.register(adminRoutes);
-  await app.register(gameRoutes, {
-    progress: new ProgressRepository(db),
-    scores: new ScoreRepository(db),
-    logger,
-    now,
-  });
+  const referee = new RefereeService(db, logger, now);
+  await app.register(gameRoutes, { referee, adminToken: config.adminToken });
   if (config.enableDebugRoutes) {
     await app.register(debugRoutes, { db });
   }
 
-  return { app, logger, service };
+  return { app, logger, service, referee };
 }

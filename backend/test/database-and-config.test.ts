@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { Database, DbError } from '../src/db/database';
+import { MIGRATIONS } from '../src/db/schema';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -27,16 +28,18 @@ describe('Database', () => {
 
   it('migrates an old database forward and is idempotent', async () => {
     const db = await Database.open(':memory:');
-    expect(db.version).toBe(2);
-    expect(db.migrate(['SELECT 1', 'SELECT 1'])).toBe(0);
-    expect(db.migrate(['SELECT 1', 'SELECT 1', 'CREATE TABLE extra (x)'])).toBe(1);
-    expect(db.version).toBe(3);
+    const current = MIGRATIONS.length;
+    expect(db.version).toBe(current);
+    const done = MIGRATIONS.map(() => 'SELECT 1');
+    expect(db.migrate(done)).toBe(0);
+    expect(db.migrate([...done, 'CREATE TABLE extra (x)'])).toBe(1);
+    expect(db.version).toBe(current + 1);
   });
 
   it('rolls back a failed migration', async () => {
     const db = await Database.open(':memory:');
-    expect(() => db.migrate(['', '', 'CREATE TABLE half (x); NOT SQL'])).toThrow(DbError);
-    expect(db.version).toBe(2);
+    expect(() => db.migrate([...MIGRATIONS.map(() => ''), 'CREATE TABLE half (x); NOT SQL'])).toThrow(DbError);
+    expect(db.version).toBe(MIGRATIONS.length);
     expect(db.get("SELECT name FROM sqlite_master WHERE name = 'half'")).toBeUndefined();
   });
 

@@ -1,14 +1,12 @@
 /**
  * Types shared by /frontend and /backend.
  * Import with a relative path, e.g. `import type { LogEntry } from '../../shared/types'`.
- * Types plus a few constants only: no logic, no imports.
+ * Types plus a few constants only: no logic. Game ids and limits live in ./catalog.
  */
 
-// ---------- Eras ----------
+import type { EraId } from './catalog';
 
-/** Each era is named by its start year; the game ends on return to 2046. */
-export const ERA_IDS = ['2006', '2016', '2026', '2036'] as const;
-export type EraId = (typeof ERA_IDS)[number];
+export { ERA_IDS, type EraId } from './catalog';
 
 // ---------- Logging (défi D: Un café, deux sucres) ----------
 
@@ -26,11 +24,15 @@ export const LOG_COMPONENTS = [
   'backend.ai',
   'backend.progress',
   'backend.score',
+  'backend.anticheat',
 ] as const;
-export type LogComponent = (typeof LOG_COMPONENTS)[number];
+/** The listed components, plus any `frontend.<zone>` the browser reports (frontend.3d, frontend.runtime…). */
+export type LogComponent = (typeof LOG_COMPONENTS)[number] | `frontend.${string}`;
 
 /** Header the frontend sends on every API call so its errors and the backend's can be joined. */
 export const SESSION_HEADER = 'x-session-id';
+/** Header naming the player (a random id the browser keeps in localStorage), for the anti-cheat referee. */
+export const PLAYER_HEADER = 'x-player-id';
 /** Header carrying the request id; the backend echoes it on every response. */
 export const REQUEST_HEADER = 'x-request-id';
 
@@ -170,36 +172,7 @@ export interface LogStats {
   openIssues: number;
 }
 
-// ---------- Game model ----------
-
-export const INNOVATION_FIELDS = [
-  'medicine',
-  'environment',
-  'ai',
-  'communication',
-  'energy',
-  'transport',
-] as const;
-export type InnovationField = (typeof INNOVATION_FIELDS)[number];
-
-export interface QuizQuestion {
-  question: string;
-  choices: string[];
-  /** Index into `choices`. */
-  answerIndex: number;
-}
-
-export interface Innovation {
-  id: string;
-  era: EraId;
-  field: InnovationField;
-  title: string;
-  year: number;
-  impact: string;
-  /** True for the imagined eras (2026+), so the companion can say so. */
-  speculative: boolean;
-  quiz: QuizQuestion;
-}
+// ---------- Player runs and the anti-cheat referee ----------
 
 /** The repair part earned in each era. */
 export interface Component {
@@ -208,39 +181,97 @@ export interface Component {
   name: string;
 }
 
-export interface Progress {
-  playerId: string;
+/**
+ * Body of `POST /progress`: a snapshot of the frontend's local game state (GameContext).
+ * The player id may come in the body or in the `x-player-id` header.
+ */
+export interface ProgressSnapshot {
+  playerId?: string;
   currentEra: EraId;
+  discovered: string[];
   componentsEarned: string[];
-  aiEnabled: boolean;
-  /** True once every component is earned: the 2046 ending. */
-  finished: boolean;
-  updatedAt: string;
+  aiEnabled?: boolean;
 }
 
-/** Body of `POST /progress`. */
-export type ProgressUpdate = Partial<Pick<Progress, 'currentEra' | 'componentsEarned' | 'aiEnabled'>>;
-
-// ---------- Casse-site score ----------
-
+/** Body of `POST /score`: the end of a Casse-Temps round. */
 export interface ScoreSubmission {
-  playerId: string;
+  playerId?: string;
+  game: string;
   era: EraId;
   score: number;
-  bricksBroken: number;
-  durationMs: number;
-  /** True when the player cleared the round: unlocks the era's component. */
   won: boolean;
+  /** Optional: how long the round lasted, from launch to win or loss. */
+  durationMs?: number;
 }
 
-export interface ScoreEntry extends ScoreSubmission {
+export interface ScoreEntry {
   id: number;
+  playerId: string;
+  era: EraId;
+  game: string;
+  score: number;
+  won: boolean;
+  durationMs?: number;
+  verdict: Verdict;
   createdAt: string;
 }
 
-export interface ScoreResult {
-  entry: ScoreEntry;
-  /** Set when this score unlocks the era's component for the first time. */
-  componentUnlocked?: string;
-  progress: Progress;
+/** ok: a move the game allows. suspicious: possible but unlikely, accepted and flagged. rejected: impossible, refused. */
+export type Verdict = 'ok' | 'suspicious' | 'rejected';
+
+export const MOVE_KINDS = ['start', 'resume', 'discover', 'earn', 'jump', 'finish', 'reset', 'rollback', 'score', 'settings', 'update'] as const;
+export type MoveKind = (typeof MOVE_KINDS)[number];
+
+/** One broken rule, with the evidence in plain words. */
+export interface Finding {
+  rule: string;
+  verdict: Exclude<Verdict, 'ok'>;
+  detail: string;
+}
+
+/** One step of a player's run, as the referee saw it. The trace of moves is the run's history. */
+export interface Move {
+  id: number;
+  playerId: string;
+  at: string;
+  kind: MoveKind;
+  era: EraId;
+  /** The exhibit, component, era or score the move is about. */
+  subject?: string;
+  verdict: Verdict;
+  findings: Finding[];
+  requestId?: string;
+  sessionId?: string;
+}
+
+/** clean: every move legal. suspicious: some moves flagged. blocked: impossible moves were refused. */
+export type Trust = 'clean' | 'suspicious' | 'blocked';
+
+export interface PlayerSummary {
+  playerId: string;
+  currentEra: EraId;
+  discovered: string[];
+  componentsEarned: string[];
+  aiEnabled: boolean;
+  finished: boolean;
+  /** True when the referee saw this run start from zero, so every move was checked. */
+  verified: boolean;
+  firstSeen: string;
+  lastSeen: string;
+  moves: number;
+  suspicious: number;
+  rejected: number;
+  trust: Trust;
+}
+
+export interface PlayerDetail extends PlayerSummary {
+  trace: Move[];
+}
+
+/** Answer of `POST /progress` and `POST /score`. */
+export interface RefereeVerdict {
+  verdict: Verdict;
+  findings: Finding[];
+  player: PlayerSummary;
+  entry?: ScoreEntry;
 }

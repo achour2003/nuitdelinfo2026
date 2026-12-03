@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { Database } from '../src/db/database';
+import { seedPlayers } from '../src/demo/players';
 import { seedDemo } from '../src/demo/seed';
+import { PlayerRepository } from '../src/game/repositories';
 import { LogService } from '../src/logging/logService';
 import { computeStats } from '../src/logging/stats';
 
@@ -43,6 +45,27 @@ describe('demo seed', () => {
       return service.logs.query({ limit: 5 }).map((e) => [e.message, e.sessionId]);
     };
     expect(await run()).toEqual(await run());
+  });
+});
+
+describe('demo players', () => {
+  it('plays honest runs, a bot, a devtools cheater and a stale tab through the referee', async () => {
+    const db = await Database.open(':memory:');
+    const now = new Date(2026, 11, 4, 10, 30);
+    expect(seedPlayers(db, now)).toEqual({ players: 11, flagged: 3 });
+
+    const players = new PlayerRepository(db);
+    const byId = Object.fromEntries(players.list().map((p) => [p.playerId, p]));
+    expect(byId['pl-c4ea7e']).toMatchObject({ trust: 'blocked', currentEra: 'e2006' });
+    expect(byId['pl-b0751d']).toMatchObject({ trust: 'suspicious', finished: true });
+    expect(byId['pl-7ab5ed']).toMatchObject({ trust: 'suspicious' });
+    expect(players.list({ trust: 'clean' }).filter((p) => p.finished)).toHaveLength(3);
+
+    const rules = players.trace('pl-c4ea7e').flatMap((m) => m.findings.map((f) => f.rule));
+    expect([...new Set(rules)]).toEqual(['puzzle-without-discoveries', 'impossible-score', 'win-score-too-low']);
+    expect(players.trace('pl-b0751d').some((m) => m.findings.some((f) => f.rule === 'too-fast'))).toBe(true);
+    // Every refusal and flag also reached the log pipeline, ready for the console.
+    expect(new LogService(db).logs.query({ component: 'backend.anticheat', limit: 500 }).length).toBeGreaterThan(3);
   });
 });
 

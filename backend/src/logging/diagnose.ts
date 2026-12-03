@@ -1,4 +1,5 @@
 import type { Diagnosis, LogComponent, TeamMember } from '../../../shared/types';
+import { CHEAT_RULES } from '../game/referee';
 
 /**
  * Diagnostic playbook: known error signatures → probable cause, next action, who to ping.
@@ -133,6 +134,21 @@ export const RULES: readonly Rule[] = [
     action: 'Look at the route in the context; AI calls and big queries are the usual suspects.',
     confidence: 'medium',
   },
+  ...Object.values(CHEAT_RULES).map(
+    (rule): Rule => ({
+      id: `anticheat.${rule.id}`,
+      scope: 'backend.anticheat',
+      pattern: new RegExp(`move: ${rule.id}(?![\\w-])`),
+      cause: `${rule.verdict === 'rejected' ? 'Impossible' : 'Unlikely'} move. ${rule.explain}`,
+      action:
+        rule.verdict === 'rejected'
+          ? "Open the player's trace (Players view): the move was refused and their run kept its last legal state. " +
+            'If many players hit this rule at once, suspect a frontend/backend id mismatch, not cheating (compare shared/catalog.ts with eras.ts).'
+          : "Open the player's trace (Players view) before judging: this rule flags, it does not prove. Several flags on one run are a stronger sign.",
+      owner: 'Abdelhamid',
+      confidence: rule.verdict === 'rejected' ? 'high' : 'medium',
+    }),
+  ),
 ];
 
 /** Default owner per area, from docs/taches.md. */
