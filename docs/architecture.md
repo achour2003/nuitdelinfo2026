@@ -24,8 +24,16 @@ Reference. Load when a task touches structure, the AI proxy, the 3D pipeline, or
 │       ├── logging/     structured logger + store — défi D
 │       └── db/          SQLite (file) or in-memory store
 ├── shared/          TS types shared front/back (LogEntry, Innovation, Progress…)
-├── sonar-project.properties
-└── .github/workflows/  TPS call file + CI (tests + coverage + Sonar)
+├── infra/           DevOps (owner: Achour) — see docs/devops.md
+│   ├── docker/          backend.Dockerfile · frontend.Dockerfile · nginx.conf
+│   ├── docker-compose.yml   app + Caddy + Prometheus/Loki/Grafana/Alertmanager
+│   ├── caddy/           HTTPS reverse proxy (/api → backend, / → frontend)
+│   ├── observability/   prometheus · alertmanager · loki · promtail · blackbox · grafana
+│   ├── terraform/github/    repo settings, labels, milestones, main protection (IaC)
+│   ├── ansible/         VPS provisioning (docker, firewall, hardening, backups)
+│   └── scripts/         deploy.sh (rollback) · backup.sh · kaizen-stats.sh
+└── .github/         workflows (ci, pr-policy, security, infra, cd, + Toyota call file),
+                     issue/PR templates, CODEOWNERS, dependabot
 ```
 If npm workspaces cost setup time, just run `frontend` and `backend` as two independent
 `npm` projects — don't lose 30 min to monorepo tooling.
@@ -70,8 +78,18 @@ If npm workspaces cost setup time, just run `frontend` and `backend` as two inde
 - `Progress { currentEra, componentsEarned[], aiEnabled }` persisted to backend + localStorage.
 - 4 eras → each yields ≥1 component → all components = prototype repaired → 2046 ending.
 
-## CI / quality (défi E)
-- `.github/workflows/`: the **unmodified Toyota call file** + a CI job that installs,
-  runs `vitest --coverage` (LCOV) in both projects, and runs the Sonar scan.
-- `sonar-project.properties` points coverage to the LCOV reports.
-- Branch protection on `main`: require the Sonar gate green before merge.
+## CI / quality (défi E) — full detail in docs/devops.md
+- `.github/workflows/`: the **unmodified Toyota call file** + `ci.yml` (install → lint →
+  typecheck → `vitest --coverage` LCOV → build, per project; aggregated `ci-ok` check),
+  `pr-policy.yml`, `security.yml`, `infra.yml`, `cd.yml`.
+- No `sonar-project.properties`: the Toyota workflow imposes Sonar settings (project key
+  `achour2003_nuitdelinfo2026`, sources `.`); our PR-time scan in `ci.yml` mirrors them.
+- Branch protection on `main` (Terraform): PR + review + `ci-ok` + `pr-policy` + Sonar gate.
+
+## Deployment & ops contract (what infra/ assumes)
+- Production = one VPS, Docker Compose, Caddy in front: `https://$DOMAIN/api/*` → backend:3000
+  (prefix stripped), everything else → frontend (nginx serving `dist/`, SPA fallback).
+- Backend must: listen on `PORT`, serve `GET /health` + `GET /metrics`, log **JSON lines to stdout**
+  (`level` as text, `component`, `msg`), store SQLite at `DB_PATH` (persistent volume).
+- Frontend must: call the API via relative `/api/...` only (no hard-coded host).
+- Logs of every container land in Loki → Grafana « Café » dashboard (backs up `/admin/logs`).
