@@ -1,0 +1,189 @@
+# ⚠️ NE PAS LANCER sur les VPS SoftPaw (cluster k3s de production partagé) : ce playbook active
+#    UFW en deny par défaut, installe Docker, redémarre sshd et publie 80/443 — il casserait k3s,
+#    Traefik et les services existants. Il ne vaut que pour un VPS VIERGE dédié au projet.
+#    Cible actuelle : voir docs/devops.md §6 « Cible de déploiement ».
+#
+# Provisioning d'un VPS vierge (Ubuntu 22.04/24.04 ou Debian 12) — idempotent, relançable.
+#   ansible-galaxy collection install -r requirements.yml
+#   ansible-playbook site.yml
+- name: Provision The Museum of Time VPS
+  hosts: vps
+  become: true
+  vars:
+    swap_size_mb: 2048
+    repo_url: https://github.com/achour2003/nuitdelinfo2026.git
+  tasks:
+    # ─────────────── Système ───────────────
+    - name: Base packages
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, gnupg, ufw, fail2ban, unattended-upgrades, rsync, sqlite3, jq, git]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Unattended security upgrades
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    - name: Swap file (évite l'OOM pendant les pulls / builds)
+      ansible.builtin.shell: |
+        set -e
+        fallocate -l {{ swap_size_mb }}M /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+        echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      args:
+        creates: /swapfile
+
+    - name: Timezone Europe/Paris (les heures des logs = l'heure de l'admin)
+      community.general.timezone:
+        name: Europe/Paris
+
+    # ─────────────── Docker ───────────────
+    - name: Docker apt key
+      ansible.builtin.get_url:
+        url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }} signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable
+        filename: docker
+
+    - name: Docker engine + compose plugin
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        update_cache: true
+
+    - name: Docker daemon — rotation des logs
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: '{"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"3"},"live-restore":true}'
+        mode: "0644"
+      notify: Restart docker
+
+    # ─────────────── Utilisateur de déploiement ───────────────
+    - name: Deploy user
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        groups: docker
+        append: true
+        shell: /bin/bash
+
+    - name: Deploy user SSH keys
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ deploy_authorized_keys | join('\n') }}"
+        exclusive: true
+
+    # ─────────────── Durcissement ───────────────
+    - name: SSH — clés uniquement, pas de root par mot de passe
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-museum.conf
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin prohibit-password
+          MaxAuthTries 3
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: UFW — SSH
+      community.general.ufw:
+        rule: limit
+        port: "{{ ssh_port }}"
+        proto: tcp
+
+    - name: UFW — HTTP/HTTPS (+ HTTP/3)
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop:
+        - { port: "80", proto: tcp }
+        - { port: "443", proto: tcp }
+        - { port: "443", proto: udp }
+
+    - name: UFW — enable, deny incoming by default
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: fail2ban — jail sshd
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/sshd.local
+        content: |
+          [sshd]
+          enabled = true
+          maxretry = 5
+          bantime = 1h
+        mode: "0644"
+      notify: Restart fail2ban
+
+    # ─────────────── Application ───────────────
+    - name: App directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0750"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/backups"
+        - "{{ app_dir }}/secrets"
+
+    - name: Stack files (compose, caddy, observabilité, scripts)
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ app_dir }}/"
+        rsync_opts: ["--chown={{ deploy_user }}:{{ deploy_user }}"]
+      loop: [docker-compose.yml, caddy, observability, scripts]
+
+    - name: Environment file (.env)
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0600"
+        force: false   # ne pas écraser IMAGE_TAG/COMPOSE_PROFILES posés par le CD
+
+    - name: Secrets — webhook Discord (Andon)
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/secrets/discord_webhook"
+        content: "{{ discord_webhook_url | default('', true) or 'https://discord.com/api/webhooks/0/not-configured' }}"
+        owner: "{{ deploy_user }}"
+        mode: "0600"
+
+    - name: Nightly SQLite backup (03:00)
+      ansible.builtin.cron:
+        name: museum-backup
+        user: "{{ deploy_user }}"
+        minute: "0"
+        hour: "3"
+        job: "{{ app_dir }}/scripts/backup.sh >> {{ app_dir }}/backups/backup.log 2>&1"
+
+    - name: Start the stack (observabilité + services déjà déployés)
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command: ./scripts/deploy.sh deploy {{ lookup('ansible.builtin.pipe', 'git rev-parse HEAD') }}
+      args:
+        chdir: "{{ app_dir }}"
+      environment:
+        SERVICES: ""
+      register: first_deploy
+      changed_when: true
+      when: bootstrap_stack | default(true) | bool
+
+  handlers:
+    - name: Restart docker
+      ansible.builtin.service: { name: docker, state: restarted }
+    - name: Restart ssh
+      ansible.builtin.service: { name: ssh, state: restarted }
+    - name: Restart fail2ban
+      ansible.builtin.service: { name: fail2ban, state: restarted }
