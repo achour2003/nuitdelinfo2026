@@ -1,0 +1,31 @@
+name: Feature / tâche
+description: Une unité de travail livrable en une PR courte.
+title: "feat(scope): "
+labels: ["type:feat"]
+body:
+  - type: dropdown
+    id: defi
+    attributes:
+      label: Défi concerné
+      options: [Copilote (A), Mascotte (B), Casse-site (C), Café / logs (D), TPS (E), Aucun / socle]
+    validations: { required: true }
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+      description: Le besoin, en une ou deux phrases.
+    validations: { required: true }
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: Cases vérifiables en démo (cf. docs/defis.md).
+      value: |
+        - [ ] 
+        - [ ] Tests + couverture
+        - [ ] Erreurs loguées (component/level/msg)
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes techniques / dépendances

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Runbook — « ça a planté hier »
+    url: https://github.com/achour2003/nuitdelinfo2026/blob/main/docs/runbook.md
+    about: Avant d'ouvrir un bug de prod, suivre le runbook (Grafana / admin/logs).

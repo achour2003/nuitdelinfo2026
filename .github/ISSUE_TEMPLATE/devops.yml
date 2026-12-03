@@ -1,0 +1,18 @@
+name: DevOps / infra
+description: CI/CD, déploiement, observabilité, sécurité, outillage.
+title: "ci(scope): "
+labels: ["area:devops"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+    validations: { required: true }
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done
+      value: |
+        - [ ] 
+        - [ ] Documenté dans docs/devops.md ou docs/runbook.md
+    validations: { required: true }
