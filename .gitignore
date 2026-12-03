@@ -1,0 +1,47 @@
+# deps / builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# env & secrets (gitleaks veille)
+.env
+.env.*
+!.env.example
+infra/.env
+infra/secrets/
+*.pem
+id_rsa*
+id_ed25519*
+id_deploy*
+
+# data
+*.db
+*.db-journal
+*.sqlite
+/data/
+/backend/data/
+backups/
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl.bak
+crash.log
+
+# ansible (local inventory & vars with secrets)
+infra/ansible/inventory.ini
+infra/ansible/group_vars/vps.yml
+*.retry
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.claude/settings.local.json
