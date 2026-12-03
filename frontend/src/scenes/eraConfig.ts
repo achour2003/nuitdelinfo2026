@@ -30,16 +30,16 @@ export const ERA_VISUALS: Record<SceneId, EraVisual> = {
     title: '2046',
     subtitle: 'Maison connectée — laboratoire du prototype',
     style: 'home',
-    wall: '#e8eef5',
-    floor: '#cfd8e3',
-    ceiling: '#f4f7fb',
-    trim: '#4fd1c5',
-    accent: '#4fd1c5',
-    light: '#e6fffb',
-    ambient: 0.9,
-    fog: '#dfe9f3',
-    fogDensity: 0.01,
-    css: 'linear-gradient(180deg, #f4f7fb 0%, #cfd8e3 60%, #9fb3c8 100%)',
+    wall: '#2a3348',
+    floor: '#59657d',
+    ceiling: '#1a2030',
+    trim: '#5ef2e0',
+    accent: '#5ef2e0',
+    light: '#d6e6ff',
+    ambient: 0.62,
+    fog: '#0b1020',
+    fogDensity: 0.012,
+    css: 'linear-gradient(180deg, #1a2030 0%, #2a3348 55%, #0b1020 100%)',
   },
   e2006: {
     id: 'e2006',
@@ -128,3 +128,6 @@ export const MACHINE_POS: [number, number, number] = [0, 0, 1];
 
 /** Interaction id of the time machine in the middle of the room. */
 export const MACHINE_ID = '__machine__';
+
+/** Interaction id of the arcade cabinet (breakout era). */
+export const ARCADE_ID = '__arcade__';

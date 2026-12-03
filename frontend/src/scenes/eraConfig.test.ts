@@ -26,8 +26,8 @@ describe('era visuals', () => {
 
 describe('cinematics', () => {
   it('intro jumps from 2046 to 2006 and ending jumps home', () => {
-    expect(INTRO.some((l) => l.cue === 'jumpTo2006')).toBe(true);
-    expect(ENDING.some((l) => l.cue === 'jumpHome')).toBe(true);
+    expect(INTRO.some((l) => l.cue === 'teleport')).toBe(true);
+    expect(ENDING.some((l) => l.cue === 'teleportHome')).toBe(true);
   });
 
   it('stays short enough for a 5-minute jury demo', () => {
