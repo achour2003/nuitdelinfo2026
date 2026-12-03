@@ -13,11 +13,12 @@ export const ERAS: Era[] = [
     startYear: 2006,
     endYear: 2016,
     tagline: 'Le monde se met dans la poche.',
-    puzzle: 'quiz',
+    puzzle: 'breakout',
     component: {
-      id: 'sync-crystal',
-      name: 'Cristal de synchronisation',
-      description: 'Il aligne le prototype sur la bonne année. Sans lui, on vise au hasard.',
+      id: 'chrono-coil',
+      name: 'Bobine chronale',
+      description:
+        "Elle stocke l'énergie du saut. Ses fragments sont coincés dans la borne d'arcade, derrière un mur de technologies obsolètes…",
     },
     exhibits: [
       {
@@ -122,11 +123,11 @@ export const ERAS: Era[] = [
     startYear: 2016,
     endYear: 2026,
     tagline: 'Les machines apprennent, les fusées reviennent.',
-    puzzle: 'breakout',
+    puzzle: 'quiz',
     component: {
-      id: 'chrono-coil',
-      name: 'Bobine chronale',
-      description: "Elle stocke l'énergie du saut. Elle se cache derrière les technologies obsolètes…",
+      id: 'sync-crystal',
+      name: 'Cristal de synchronisation',
+      description: 'Il aligne le prototype sur la bonne année. Sans lui, on vise au hasard.',
     },
     exhibits: [
       {

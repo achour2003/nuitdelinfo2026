@@ -40,6 +40,13 @@ export interface Fragment {
 
 export type Status = 'ready' | 'playing' | 'paused' | 'won' | 'lost';
 
+export interface Effect {
+  kind: 'break' | 'fragment' | 'catch' | 'lost';
+  x: number;
+  y: number;
+  color: string;
+}
+
 export interface BreakoutState {
   width: number;
   height: number;
@@ -57,6 +64,9 @@ export interface BreakoutState {
   speed: number;
   /** Last notable event, for the screen-reader live region. */
   lastEvent: string;
+  /** Visual events for the renderer (drained each frame). */
+  effects: Effect[];
+  combo: number;
 }
 
 export interface BreakoutInput {
@@ -85,6 +95,12 @@ export const OBSOLETE_TECH: { label: string; year: number }[] = [
   { label: 'GPS en boîte', year: 2005 },
   { label: 'Lecteur MP3', year: 2001 },
 ];
+
+export const ROW_COLORS = ['#ff4fa3', '#ff8a3d', '#ffe066', '#5ef2e0', '#7aa2ff', '#b67aff'];
+
+export function rowColor(y: number): string {
+  return ROW_COLORS[Math.max(0, Math.floor((y - 48) / 28)) % ROW_COLORS.length];
+}
 
 export const HISTORY_FRAMES = 90; // ≈ 1.5 s at 60 fps
 const FRAGMENT_SPEED = 120;
@@ -155,6 +171,8 @@ export function createGame(opts: CreateOptions = {}): BreakoutState {
     rewindsLeft: 2,
     speed,
     lastEvent: 'Prêt. Espace pour lancer la balle.',
+    effects: [],
+    combo: 0,
   };
 }
 
@@ -212,6 +230,7 @@ function bouncePaddle(state: BreakoutState): void {
   b.vx = Math.cos(angle) * speed;
   b.vy = Math.sin(angle) * speed;
   b.y = p.y - b.r - 0.01;
+  state.combo = 0;
 }
 
 function hitBricks(state: BreakoutState): void {
@@ -220,12 +239,14 @@ function hitBricks(state: BreakoutState): void {
     brick.hp -= 1;
     if (brick.hp <= 0) {
       brick.alive = false;
+      state.combo += 1;
+      state.effects.push({ kind: brick.kind === 'fragment' ? 'fragment' : 'break', x: brick.x + brick.w / 2, y: brick.y + brick.h / 2, color: brick.kind === 'fragment' ? '#ffd700' : rowColor(brick.y) });
       if (brick.kind === 'fragment') {
         state.fragments.push({ x: brick.x + brick.w / 2, y: brick.y + brick.h, vy: FRAGMENT_SPEED, size: 14 });
         state.score += 50;
         state.lastEvent = 'Fragment libéré ! Attrape-le avec la raquette.';
       } else {
-        state.score += 10;
+        state.score += 10 * Math.min(state.combo, 5);
         state.lastEvent = `${brick.label} (${brick.year}) envoyé au musée.`;
       }
     }
@@ -240,6 +261,7 @@ function updateFragments(state: BreakoutState, dt: number): void {
     f.y += f.vy * dt;
     const caught = f.y + f.size / 2 >= p.y && f.y - f.size / 2 <= p.y + p.h && f.x >= p.x && f.x <= p.x + p.w;
     if (caught) {
+      state.effects.push({ kind: 'catch', x: f.x, y: p.y, color: '#ffd700' });
       state.collected += 1;
       state.score += 100;
       state.lastEvent = `Fragment récupéré : ${state.collected}/${state.fragmentsNeeded}.`;
@@ -268,12 +290,13 @@ export function rewind(state: BreakoutState): boolean {
 }
 
 function loseBall(state: BreakoutState): void {
+  state.effects.push({ kind: 'lost', x: state.ball.x, y: state.height - 4, color: '#ff4040' });
   state.lives -= 1;
   state.history = [];
   state.fragments = [];
   if (state.lives <= 0) {
     state.status = 'lost';
-    state.lastEvent = 'Plus de vies. La bobine reste coincée dans le passé…';
+    state.lastEvent = 'Plus de vies. Le composant reste coincé dans le passé…';
     return;
   }
   state.status = 'ready';
@@ -329,7 +352,7 @@ export function step(state: BreakoutState, input: BreakoutInput, dt: number): Br
 
   if (state.collected >= state.fragmentsNeeded) {
     state.status = 'won';
-    state.lastEvent = 'Bobine chronale réparée ! Victoire !';
+    state.lastEvent = 'Composant réparé ! Victoire !';
     return state;
   }
   if (b.y - b.r > state.height) loseBall(state);

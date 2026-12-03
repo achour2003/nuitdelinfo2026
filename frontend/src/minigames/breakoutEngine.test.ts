@@ -137,3 +137,20 @@ describe('Casse-Temps engine', () => {
     expect(s.status).toBe('playing');
   });
 });
+
+describe('Casse-Temps juice', () => {
+  it('emits visual effects and rewards combos', async () => {
+    const { rowColor, ROW_COLORS } = await import('./breakoutEngine');
+    expect(ROW_COLORS).toContain(rowColor(48));
+    const s = createGame();
+    const bricks = s.bricks.filter((b) => b.kind === 'obsolete' && b.hp === 1).slice(0, 2);
+    s.status = 'playing';
+    for (const target of bricks) {
+      s.ball = { x: target.x + target.w / 2, y: target.y + target.h + 6, vx: 0, vy: -300, r: 7 };
+      step(s, idle, DT);
+    }
+    expect(s.combo).toBe(2);
+    expect(s.score).toBe(10 + 20);
+    expect(s.effects.filter((e) => e.kind === 'break')).toHaveLength(2);
+  });
+});
