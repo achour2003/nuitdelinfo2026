@@ -1,0 +1,100 @@
+# Politique des PR — Poka-yoke : rendre l'erreur de process impossible.
+# Règles détaillées : docs/devops.md §3.
+name: pr-policy
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-policy:
+    name: pr-policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CC_TYPES: "feat|fix|chore|docs|test|refactor|ci|perf|build|revert|style"
+      TITLE: ${{ github.event.pull_request.title }}
+      BODY: ${{ github.event.pull_request.body }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Title is a Conventional Commit
+        run: |
+          re="^(${CC_TYPES})(\([a-z0-9-]+\))?!?: .{3,}$"
+          if [[ ! "$TITLE" =~ $re ]]; then
+            echo "::error::Titre invalide : '$TITLE' — attendu 'type(scope): résumé' (types: ${CC_TYPES//|/, })"
+            echo "fail=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Linked issue (Closes #N)
+        run: |
+          if [[ ",$LABELS," == *",no-issue,"* ]]; then echo "::notice::label no-issue — vérification sautée"; exit 0; fi
+          if ! grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' <<<"$BODY"; then
+            echo "::error::Le corps de la PR doit contenir 'Closes #N' (l'issue se fermera au merge). Sinon label 'no-issue'."
+            echo "fail=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Every commit is a Conventional Commit
+        run: |
+          re="^(${CC_TYPES})(\([a-z0-9-]+\))?!?: .+"
+          bad=0
+          while IFS= read -r line; do
+            sha="${line%% *}"; subj="${line#* }"
+            [[ "$subj" =~ ^Merge\  ]] && continue
+            if [[ ! "$subj" =~ $re ]]; then echo "::error::Commit $sha non conventionnel : '$subj'"; bad=1; fi
+          done < <(git log --format='%h %s' "$BASE_SHA..$HEAD_SHA")
+          if [ "$bad" = 1 ]; then echo "fail=1" >> "$GITHUB_ENV"; fi
+
+      - name: Branch name
+        run: |
+          re="^(${CC_TYPES})/[0-9]+-[a-z0-9._-]+$"
+          if [[ ! "$HEAD_REF" =~ $re ]] && [[ ! "$HEAD_REF" =~ ^dependabot/ ]]; then
+            echo "::warning::Branche '$HEAD_REF' hors convention 'type/N-slug' (ex. feat/12-ai-fallbacks)."
+          fi
+
+      - name: Size label (XL blocks)
+        run: |
+          # Lockfiles et fichiers générés (dashboards Grafana, snapshots) ne comptent pas.
+          total=$(git diff --numstat "$BASE_SHA...$HEAD_SHA" -- . \
+            ':(exclude)**/package-lock.json' ':(exclude)**/pnpm-lock.yaml' ':(exclude)**/yarn.lock' \
+            ':(exclude)**/.terraform.lock.hcl' ':(exclude)infra/observability/grafana/dashboards/*.json' \
+            ':(exclude)**/__snapshots__/**' | awk '{ a += ($1 == "-" ? 0 : $1); d += ($2 == "-" ? 0 : $2) } END { print a + d + 0 }')
+          if   [ "$total" -lt 30 ];  then size=XS
+          elif [ "$total" -lt 100 ]; then size=S
+          elif [ "$total" -lt 400 ]; then size=M
+          elif [ "$total" -lt 800 ]; then size=L
+          else size=XL; fi
+          echo "PR: $total lignes (hors lockfiles/générés) → size/$size"
+          for s in XS S M L XL; do
+            if [ "$s" != "$size" ] && [[ ",$LABELS," == *",size/$s,"* ]]; then gh pr edit "$PR" --remove-label "size/$s" || true; fi
+          done
+          if [[ ",$LABELS," != *",size/$size,"* ]]; then
+            gh pr edit "$PR" --add-label "size/$size" || echo "::warning::label size/$size introuvable"
+          fi
+          if [ "$size" = XL ] && [[ ",$LABELS," != *",dependencies,"* ]]; then
+            echo "::error::PR trop grosse ($total lignes > 800). Découpe-la (Juste-à-temps, petites séries)."
+            echo "fail=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Verdict
+        run: |
+          if [ "${fail:-0}" = 1 ]; then echo "::error::Politique PR non respectée — voir CONTRIBUTING.md"; exit 1; fi
+          echo "Politique PR respectée ✅"
