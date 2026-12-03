@@ -7,16 +7,18 @@ export function ExhibitList({
   discovered,
   onOpen,
   onMachine,
+  machineLabel,
   onClose,
 }: {
   era: Era;
   discovered: string[];
   onOpen: (id: string) => void;
   onMachine: () => void;
+  machineLabel: string;
   onClose: () => void;
 }) {
   return (
-    <Modal title={`Exposés — ${era.years}`} onClose={onClose}>
+    <Modal title="Exposés de la salle" kicker={era.years} onClose={onClose}>
       <ul className="exhibit-list">
         {era.exhibits.map((x) => {
           const found = discovered.includes(x.id);
@@ -34,7 +36,7 @@ export function ExhibitList({
         })}
       </ul>
       <button type="button" className="btn btn--primary" onClick={onMachine}>
-        Activer le prototype temporel
+        {machineLabel}
       </button>
     </Modal>
   );

@@ -1,5 +1,6 @@
 import type { Innovation, SceneId } from '../game/types';
-import { MACHINE_ID, visualFor } from './eraConfig';
+import { ARCADE_ID, MACHINE_ID, visualFor } from './eraConfig';
+
 
 /**
  * 2.5D fallback (no WebGL, weak device, or user choice). Same game, same
@@ -10,12 +11,14 @@ export function LiteRoom({
   exhibits,
   discovered,
   components,
+  withArcade,
   onActivate,
 }: {
   sceneId: SceneId;
   exhibits: Innovation[];
   discovered: string[];
   components: number;
+  withArcade: boolean;
   onActivate: (id: string) => void;
 }) {
   const v = visualFor(sceneId);
@@ -45,9 +48,14 @@ export function LiteRoom({
           </li>
         ))}
       </ul>
+      {withArcade && (
+        <button type="button" className="lite-arcade" onClick={() => onActivate(ARCADE_ID)}>
+          <span aria-hidden="true">🕹</span> Borne d'arcade « Casse-Temps »
+        </button>
+      )}
       {exhibits.length > 0 && (
         <button type="button" className="lite-machine" style={{ boxShadow: `0 0 40px ${v.accent}` }} onClick={() => onActivate(MACHINE_ID)}>
-          <span aria-hidden="true">⌛</span> Prototype temporel <small>({components}/4 composants)</small>
+          <span aria-hidden="true">⌛</span> Station de réparation <small>({components}/4 composants)</small>
         </button>
       )}
     </div>
