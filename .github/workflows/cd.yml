@@ -1,6 +1,7 @@
 # CD — build → GHCR (tag = SHA) → déploiement VPS → healthcheck → rollback auto (Jidoka).
-# Secrets (environnement `production`) : VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_SSH_KNOWN_HOSTS
-# Variable : DOMAIN   ·   Optionnel : DISCORD_WEBHOOK_URL
+# Cible : cluster k3s partagé (infra/k8s). Secrets (environnement `production`) :
+#   VPS_HOST=84.46.249.140, VPS_USER=museum-deploy, VPS_SSH_KEY, VPS_SSH_KNOWN_HOSTS
+# Variable : DOMAIN=museum.84-46-249-140.sslip.io   ·   Optionnel : DISCORD_WEBHOOK_URL
 name: cd
 
 on:
@@ -109,30 +110,19 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
 
-      - name: Sync stack config
-        if: steps.guard.outputs.go == 'true'
-        env:
-          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
-        run: |
-          rsync -az -e "ssh -i ~/.ssh/id_deploy" \
-            --exclude '.env' \
-            infra/docker-compose.yml infra/caddy infra/observability infra/scripts \
-            "$TARGET:/opt/museum/"
-
-      - name: Deploy + healthcheck (+ rollback auto)
+      # Cible k3s : la clé du CD est bloquée sur `museum-deploy` (commande forcée, infra/k8s/museum-deploy) —
+      # elle ne peut que mettre à jour les images du namespace museum. Rollback auto côté serveur.
+      - name: Deploy to k3s (forced command, auto-rollback)
         if: steps.guard.outputs.go == 'true'
         env:
           TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
           TAG: ${{ github.event.inputs.ref || github.sha }}
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Services applicatifs à déployer = projets présents dans le repo (profils compose).
-          SERVICES=""; for s in backend frontend; do [ -f "$s/package.json" ] && SERVICES="$SERVICES $s"; done
-          echo "Services: ${SERVICES:-aucun (observabilité seule)}"
-          ssh -i ~/.ssh/id_deploy "$TARGET" \
-            "echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null && \
-             cd /opt/museum && SERVICES='$SERVICES' IMAGE_PREFIX=$IMAGE_PREFIX ./scripts/deploy.sh deploy '$TAG'"
+          for svc in backend frontend; do
+            if [ ! -f "$svc/package.json" ] && [ -z "${{ github.event.inputs.ref }}" ]; then echo "$svc absent — sauté"; continue; fi
+            ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$TARGET" "deploy $svc $TAG"
+          done
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$TARGET" status
 
       - name: Public smoke test
         if: steps.guard.outputs.go == 'true' && vars.DOMAIN != ''
@@ -142,6 +132,16 @@ jobs:
             echo "try $i → $code"; [ "$code" = 200 ] && exit 0; sleep 6
           done
           echo "::warning::/api/health ne répond pas 200 (normal tant que le backend n'existe pas)"
+
+      # Cluster partagé : nos voisins doivent toujours répondre après notre déploiement.
+      - name: Neighbours still healthy (softpaw.online, astro)
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          for url in https://softpaw.online https://astro.84-46-249-140.sslip.io; do
+            code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$url" || echo 000)
+            echo "$url → $code"
+            [[ "$code" =~ ^[23] ]] || { echo "::error::$url ne répond plus après le déploiement — prévenir Achour"; exit 1; }
+          done
 
       - name: Andon (Discord)
         if: failure()
