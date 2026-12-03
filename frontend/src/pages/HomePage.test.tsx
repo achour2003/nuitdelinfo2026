@@ -9,8 +9,9 @@ describe('HomePage', () => {
 
   it('presents the story, the entry point and the copilot with its trap query', () => {
     renderWithProviders(<HomePage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Le Musée du Temps' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrer dans le musée' })).toHaveAttribute('href', '#/museum');
+    expect(screen.getByRole('heading', { level: 1, name: /TEMPORA/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Essayer/ })[0]).toHaveAttribute('href', '#/museum');
+    expect(screen.getByText(/il faut d'abord comprendre comment on y est arrivé/)).toBeInTheDocument();
     expect(screen.getByText('piège')).toBeInTheDocument();
   });
 
