@@ -1,0 +1,18 @@
+# cp group_vars/vps.example.yml group_vars/vps.yml   (gitignoré — contient des secrets)
+# Pas de domaine ? museum.<IP>.sslip.io fonctionne avec Let's Encrypt sans DNS.
+domain: museum.203.0.113.10.sslip.io
+acme_email: admin@example.com
+
+deploy_user: deploy
+# Clé publique SSH autorisée pour l'utilisateur deploy (celle dont la privée va dans le secret VPS_SSH_KEY)
+deploy_authorized_keys:
+  - "ssh-ed25519 AAAA...remplacer... github-actions-deploy"
+  - "ssh-ed25519 AAAA...remplacer... achour"
+
+ssh_port: 22
+app_dir: /opt/museum
+
+anthropic_api_key: ""
+ai_enabled: true
+grafana_admin_password: "change-me-please"
+discord_webhook_url: ""
