@@ -1,0 +1,14 @@
+# Les propriétaires sont demandés automatiquement en revue.
+# Toute modification de l'usine logicielle passe par le DevOps ; les autres membres sont
+# co-propriétaires pour que les PR d'Achour puissent être approuvées (on ne s'auto-approuve pas).
+*                         @achour2003 @Oussama-belhout @AbdelhamidOuazzou @AmineKerfaiAK
+/.github/                 @achour2003 @AbdelhamidOuazzou @Oussama-belhout @AmineKerfaiAK
+/infra/                   @achour2003 @AbdelhamidOuazzou @Oussama-belhout @AmineKerfaiAK
+/docs/devops.md           @achour2003 @AbdelhamidOuazzou @Oussama-belhout @AmineKerfaiAK
+/docs/runbook.md          @achour2003 @AbdelhamidOuazzou @Oussama-belhout @AmineKerfaiAK
+
+/backend/                 @AbdelhamidOuazzou @Oussama-belhout
+/backend/src/ai/          @Oussama-belhout @AbdelhamidOuazzou
+/frontend/                @AmineKerfaiAK @Oussama-belhout @AbdelhamidOuazzou
+/frontend/src/admin/      @AmineKerfaiAK @AbdelhamidOuazzou
+/shared/                  @AbdelhamidOuazzou @AmineKerfaiAK
