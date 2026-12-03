@@ -1,0 +1,52 @@
+# Deux Ingress pour le même hôte : la réécriture regex ne s'applique qu'à /api.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: museum-api
+  namespace: museum
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    # Flux live (Server-Sent Events) de la console d'admin.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/limit-rps: "30"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [museum.84-46-249-140.sslip.io]
+      secretName: museum-tls
+  rules:
+    - host: museum.84-46-249-140.sslip.io
+      http:
+        paths:
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service: { name: backend, port: { name: http } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: museum-web
+  namespace: museum
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [museum.84-46-249-140.sslip.io]
+      secretName: museum-tls
+  rules:
+    - host: museum.84-46-249-140.sslip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: frontend, port: { name: http } }

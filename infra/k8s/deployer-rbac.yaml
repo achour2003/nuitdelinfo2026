@@ -1,0 +1,46 @@
+# Identité du CD : ne peut QUE mettre à jour les images et piloter les rollouts dans `museum`.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: museum-deployer
+  namespace: museum
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: museum-deployer-token
+  namespace: museum
+  annotations:
+    kubernetes.io/service-account.name: museum-deployer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: museum-deployer
+  namespace: museum
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, patch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: museum-deployer
+  namespace: museum
+subjects:
+  - kind: ServiceAccount
+    name: museum-deployer
+    namespace: museum
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: museum-deployer
