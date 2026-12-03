@@ -3,6 +3,7 @@ import { ERAS, type AskRequest } from "../../../shared/ai";
 import { ask, copilotMeta, type LogFn } from "../ai/ask";
 import { JURY_QUERIES } from "../ai/juryQueries";
 import { recordFeedback, validateFeedback } from "../mlops/feedback";
+import { computeStats } from "../mlops/stats";
 import type { Feedback } from "../../../shared/ai";
 
 const VALID_INTENTS = ["explain", "diagnose", "repair", "hint"];
@@ -46,4 +47,7 @@ export function registerAiRoutes(app: FastifyInstance, log?: LogFn): void {
     const stored = recordFeedback(request.body as Feedback);
     return reply.code(201).send(stored);
   });
+
+  // GET /ai/stats -> live quality metrics for the ops dashboard (observability).
+  app.get("/ai/stats", async () => computeStats());
 }

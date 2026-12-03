@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Copilot — Live Ops (MLOps observability)</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 0; background: #0f1115; color: #e6e6e6; }
+  header { padding: 18px 26px; background: #161a22; border-bottom: 1px solid #262c38; }
+  h1 { margin: 0; font-size: 19px; } .sub { color: #9aa4b2; font-size: 13px; }
+  .cards { display: flex; gap: 14px; flex-wrap: wrap; padding: 20px 26px; }
+  .card { background: #161a22; border: 1px solid #262c38; border-radius: 10px; padding: 14px 18px; min-width: 130px; }
+  .card .n { font-size: 26px; font-weight: 700; } .card .l { color: #9aa4b2; font-size: 12px; }
+  .grid { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 26px 26px; }
+  .box { background: #161a22; border: 1px solid #262c38; border-radius: 10px; padding: 14px 18px; min-width: 220px; }
+  .box h3 { margin: 0 0 8px; font-size: 13px; color: #9aa4b2; }
+  .bar { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .bar .fill { height: 10px; background: #3a6df0; border-radius: 4px; }
+  .k { width: 90px; color: #cbd3df; } .v { color: #9aa4b2; }
+  button { font: inherit; background: #1b2130; color: #e6e6e6; border: 1px solid #2c3444; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Copilot — Live Ops <span class="sub">MLOps observability · reads /ai/stats · 100% local</span></h1>
+  <div class="sub">Set API base below if the backend isn't on this origin. <button onclick="load()">↻ refresh</button>
+    <input id="base" value="http://localhost:3001" style="background:#1b2130;color:#e6e6e6;border:1px solid #2c3444;border-radius:8px;padding:6px" /></div>
+</header>
+<div class="cards" id="cards"></div>
+<div class="grid" id="grid"></div>
+<script>
+async function load() {
+  const base = document.getElementById("base").value.replace(/\/$/, "");
+  let s;
+  try { s = await (await fetch(base + "/ai/stats")).json(); }
+  catch { document.getElementById("cards").innerHTML = "<div class='card'>backend unreachable — start it on :3001</div>"; return; }
+  card([
+    ["total interactions", s.total], ["refusal rate", s.refusalRate + "%"],
+    ["avg latency", s.avgLatencyMs + "ms"], ["satisfaction", s.feedback.satisfaction + "%"],
+    ["👍", s.feedback.up], ["👎", s.feedback.down],
+  ]);
+  grid([
+    ["by source", s.bySource], ["by era", s.byEra], ["by intent", s.byIntent],
+  ]);
+}
+function card(items) {
+  document.getElementById("cards").innerHTML = items.map(([l, n]) =>
+    `<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+}
+function grid(groups) {
+  document.getElementById("grid").innerHTML = groups.map(([title, obj]) => {
+    const max = Math.max(1, ...Object.values(obj));
+    const rows = Object.entries(obj).map(([k, v]) =>
+      `<div class="bar"><span class="k">${k}</span><span class="fill" style="width:${(v / max) * 140}px"></span><span class="v">${v}</span></div>`).join("");
+    return `<div class="box"><h3>${title}</h3>${rows || "<span class='v'>no data yet</span>"}</div>`;
+  }).join("");
+}
+load();
+</script>
+</body>
+</html>

@@ -20,6 +20,15 @@ export function buildServer() {
     app.log[entry.level]({ component: entry.component, context: entry.context }, entry.message);
   };
 
+  // Minimal CORS so the frontend + dashboards (other origins) can call us.
+  app.addHook("onSend", async (_req, reply, payload) => {
+    reply.header("access-control-allow-origin", "*");
+    reply.header("access-control-allow-headers", "content-type");
+    reply.header("access-control-allow-methods", "GET,POST,OPTIONS");
+    return payload;
+  });
+  app.options("/*", async (_req, reply) => reply.code(204).send());
+
   app.get("/health", async () => ({ ok: true }));
   registerAiRoutes(app, log);
 
