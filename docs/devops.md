@@ -185,6 +185,12 @@ VPS vierge dédié. Sur k3s, la cible est : namespace `museum` avec quotas, Depl
 Ingress Traefik existant (TLS), PVC pour SQLite, et une observabilité légère (Loki/Promtail/Grafana
 limités) ou celle du cluster si elle existe — à concevoir après un état des lieux **en lecture seule**.
 
+**→ Fait (2026-12-04) : état des lieux et manifests dans [`infra/k8s/`](../infra/k8s/README.md).**
+Cluster : ingress-nginx + cert-manager (`letsencrypt-prod`) + `local-path`, API 6443 fermée.
+URL cible : **https://museum.84-46-249-140.sslip.io** (`/api/*` → backend). Namespace `museum` en
+Pod Security *restricted*, quota CPU/RAM, NetworkPolicy deny-by-default. CD via SSH à commande
+forcée (`museum-deploy`) + ServiceAccount limité au namespace — sans ouvrir l'API ni donner root à la CI.
+
 ### Lien avec le défi « Un café, deux sucres »
 Le défi est porté par Abdelhamid (`/admin/logs` dans l'app). L'infra le **renforce** :
 toutes les erreurs (frontend, backend, DB, API IA, **mais aussi nginx, Caddy, conteneurs qui crashent**)
