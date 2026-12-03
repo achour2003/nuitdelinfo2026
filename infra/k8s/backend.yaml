@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-data
+  namespace: museum
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: museum
+  labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: museum-of-time }
+spec:
+  replicas: 1
+  # SQLite sur un volume RWO : jamais deux pods en même temps.
+  strategy: { type: Recreate }
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app.kubernetes.io/name: backend }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: museum-of-time }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9464"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: backend
+          image: ghcr.io/achour2003/nuitdelinfo2026-backend:latest   # remplacé par le CD (SHA)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 3000 }
+            - { name: metrics, containerPort: 9464 }
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: PORT, value: "3000" }
+            - { name: METRICS_PORT, value: "9464" }
+            - { name: DB_PATH, value: /app/data/museum.db }
+            - { name: LOG_LEVEL, value: info }
+            - { name: AI_ENABLED, value: "true" }
+            - { name: CORS_ORIGIN, value: "https://museum.84-46-249-140.sslip.io" }
+          envFrom:
+            # kubectl -n museum create secret generic backend-secrets \
+            #   --from-literal=ANTHROPIC_API_KEY=… --from-literal=ADMIN_TOKEN=…
+            - secretRef: { name: backend-secrets, optional: true }
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 750m, memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: backend-data }
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: museum
+  labels: { app.kubernetes.io/name: backend }
+spec:
+  selector: { app.kubernetes.io/name: backend }
+  ports:
+    - { name: http, port: 3000, targetPort: http }
