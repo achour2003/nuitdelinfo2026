@@ -1,0 +1,30 @@
+# Cluster partagé : le namespace ne peut jamais dépasser ce budget, quoi qu'on y déploie.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: museum-budget
+  namespace: museum
+spec:
+  hard:
+    requests.cpu: "1"
+    requests.memory: 1536Mi
+    limits.cpu: "3"
+    limits.memory: 3Gi
+    pods: "15"
+    persistentvolumeclaims: "4"
+    requests.storage: 10Gi
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Valeurs par défaut pour tout conteneur qui oublierait ses requests/limits.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: museum-defaults
+  namespace: museum
+spec:
+  limits:
+    - type: Container
+      default: { cpu: 250m, memory: 256Mi }
+      defaultRequest: { cpu: 50m, memory: 64Mi }
+      max: { cpu: "1", memory: 1Gi }
