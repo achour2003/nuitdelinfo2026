@@ -94,6 +94,24 @@ jobs:
             echo "fail=1" >> "$GITHUB_ENV"
           fi
 
+      - name: Version (SemVer, never backwards)
+        run: |
+          base_v=$(git show "$BASE_SHA:VERSION" 2>/dev/null | tr -d '[:space:]' || true)
+          head_v=$(git show "$HEAD_SHA:VERSION" 2>/dev/null | tr -d '[:space:]' || true)
+          [ -z "$head_v" ] && { echo "::notice::pas de fichier VERSION"; exit 0; }
+          if [[ ! "$head_v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::VERSION '$head_v' n'est pas SemVer (X.Y.Z)"; echo "fail=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          if [ -n "$base_v" ] && [ "$base_v" != "$head_v" ]; then
+            newest=$(printf '%s\n%s\n' "$base_v" "$head_v" | sort -V | tail -1)
+            if [ "$newest" != "$head_v" ]; then
+              echo "::error::VERSION recule ($base_v → $head_v)"; echo "fail=1" >> "$GITHUB_ENV"; exit 0
+            fi
+            echo "Nouvelle version : $base_v → $head_v (tag v$head_v créé au merge)"
+          elif [[ "$TITLE" =~ ^(feat|fix|perf)(\(|!|:) ]]; then
+            echo "::warning::PR $TITLE sans bump de VERSION ($base_v) — feat → MINOR, fix/perf → PATCH (docs/devops.md §4)."
+          fi
+
       - name: Verdict
         run: |
           if [ "${fail:-0}" = 1 ]; then echo "::error::Politique PR non respectée — voir CONTRIBUTING.md"; exit 1; fi
