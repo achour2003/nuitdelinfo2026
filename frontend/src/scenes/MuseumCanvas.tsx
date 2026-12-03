@@ -38,6 +38,7 @@ export function MuseumCanvas({
         reducedMotion,
       );
       cbRef.current.onReady(world);
+      if (import.meta.env.DEV) (window as unknown as { __world?: MuseumWorld }).__world = world; // debug hook (dev only)
       logger.info('frontend.3d', 'Museum scene loaded', { reducedMotion });
     } catch (err) {
       logger.error('frontend.3d', 'Could not start the 3D scene, switching to 2.5D', errorContext(err));
