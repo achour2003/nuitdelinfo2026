@@ -36,6 +36,8 @@ Keep each box honest — a half-working box scores zero.
 - [ ] **Browsable `/admin/logs`**: filter by last N days / component / level; readable at a glance.
 - [ ] Demo script: trigger an error live → find it in `/admin/logs` in under a minute.
 - [ ] Frontend errors are **shipped to the backend** (not just console).
+- [ ] Bonus (infra, Achour): every container's logs — incl. crashes, Caddy, nginx — are searchable in
+      Grafana « Café — erreurs des derniers jours » (Loki, 7-day retention); admin procedure in `docs/runbook.md`.
 
 ## E — Développez façon TPS  (owner: Achour)
 - [ ] **Public GitHub repo**, active from registration to close.
@@ -45,6 +47,10 @@ Keep each box honest — a half-working box scores zero.
 - [ ] **≥20 commits** across the night, steady cadence (Kaizen), Conventional Commits.
 - [ ] Tests run in CI and produce a **coverage report (Vitest/LCOV)** consumed by SonarCloud.
 - [ ] Quality Gate is **green** at demo time.
+- [ ] Every change reached `main` through a PR that closed its issue (visible in the repo history).
+
+> DevOps work beyond the jury rubric (deploy, monitoring, alerting, backups) has its own
+> Definition of Done in `docs/devops.md` §8.
 
 ---
 
