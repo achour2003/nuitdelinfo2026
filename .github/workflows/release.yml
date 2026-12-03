@@ -1,0 +1,45 @@
+# Release — chaque nouvelle valeur de VERSION sur main devient un tag vX.Y.Z + une GitHub Release.
+# Règles SemVer : docs/devops.md §4 « Versions ».
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: tag + release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read and validate VERSION
+        id: v
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::VERSION '$v' n'est pas SemVer"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"; echo "::notice::v$v existe déjà — rien à faire"
+          else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Create tag and GitHub Release
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          prerelease=""; [[ "$V" == 0.* || "$V" == *-* ]] && prerelease="--prerelease"
+          gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --generate-notes $prerelease
+          echo "### 🏷️ v$V publiée" >> "$GITHUB_STEP_SUMMARY"
