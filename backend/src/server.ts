@@ -8,7 +8,7 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 
 const config = loadConfig();
 const db = await Database.open(config.dbPath);
-const { app, logger } = await buildApp({ db, config, httpLog: true });
+const { app, logger, service } = await buildApp({ db, config, httpLog: true });
 
 // Crashes outside a request still reach the log store.
 process.on('unhandledRejection', (reason) => {
@@ -28,5 +28,12 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
+function prune() {
+  const removed = service.logs.prune(config.retentionDays, service.now());
+  if (removed > 0) logger.info('backend.db', `Pruned ${removed} log entries older than ${config.retentionDays} days`);
+}
+prune();
+setInterval(prune, 6 * 60 * 60 * 1000).unref();
+
 await app.listen({ port: config.port, host: config.host });
-logger.info('backend.http', 'Server started', { port: config.port });
+logger.info('backend.http', 'Server started', { port: config.port, admin: `/admin/` });

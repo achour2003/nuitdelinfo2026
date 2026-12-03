@@ -25,7 +25,8 @@ afterEach(() => app.close());
 describe('health', () => {
   it('answers ok', async () => {
     const res = await app.inject({ method: 'GET', url: '/health' });
-    expect(res.json()).toEqual({ status: 'ok' });
+    expect(res.json()).toMatchObject({ status: 'ok' });
+    expect(res.headers['x-request-id']).toMatch(/^req-/);
   });
 });
 
@@ -78,7 +79,7 @@ describe('errors are logged at every backend level', () => {
 
     const [entry] = await logs('?component=backend.http&level=error');
     expect(entry.message).toContain('Simulated handler crash');
-    expect(entry.context).toMatchObject({ url: '/debug/error?kind=handler', status: 500, requestId: res.json().requestId });
+    expect(entry).toMatchObject({ requestId: res.json().requestId, context: { url: '/debug/error?kind=handler', status: 500 } });
   });
 
   it('logs a failed query under backend.db with the SQL', async () => {
