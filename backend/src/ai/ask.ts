@@ -1,9 +1,13 @@
 import type { AskRequest, AskResponse, CopilotMeta } from "../../../shared/ai";
-import { aiAvailable, askModel, MODEL } from "./client";
-import { FALLBACK_UNCERTAINTY, fallbackAnswer } from "./fallbacks";
-import { AI_UNCERTAINTY } from "./prompt";
+import { aiAvailable, MODEL } from "./client";
+import { FALLBACK_UNCERTAINTY } from "./fallbacks";
+import { retrieve } from "../rag/retriever";
+import { guardGrounding, guardInput, guardOutput } from "../guardrails/guardrails";
+import { scriptedEngine } from "../engine/scripted";
+import type { AiEngine } from "../engine/types";
+import { trace } from "../obs/trace";
 
-/** Minimal logger hook — Abdelhamid's logger (défi D) can replace this. */
+/** Logger hook — Abdelhamid's défi-D logger can replace this. */
 export type LogFn = (entry: {
   level: "info" | "warn" | "error";
   component: string;
@@ -14,71 +18,91 @@ export type LogFn = (entry: {
 const noopLog: LogFn = () => {};
 
 /**
- * The copilot orchestrator. FALLBACK-FIRST: we always have a scripted answer;
- * the live model is a best-effort upgrade. On error/timeout/AI-off we degrade
- * gracefully and log it (hard rules #2 and #4).
+ * Copilot pipeline (défi A), 100% local:
+ *   retrieve (RAG) -> input guard -> grounding guard -> generate -> output guard -> trace
  *
- * `calls` counts AI calls spent on THIS action (0 when we fall back) so the
- * "How our copilot works" page can show calls-per-action (défi A).
+ * Default engine is `scripted` (always-available floor). The production backbone
+ * is WebLLM in the browser, which runs this SAME retrieve+guard logic client-side.
  */
 export async function ask(
   req: AskRequest,
   log: LogFn = noopLog,
+  engine: AiEngine = scriptedEngine,
 ): Promise<AskResponse> {
+  const started = Date.now();
   const intent = req.intent ?? "explain";
-  const scripted = fallbackAnswer(intent, req.era, req.question);
 
-  if (!aiAvailable()) {
-    log({ level: "info", component: "ai", message: "degraded: AI off/no key" });
-    return {
-      answer: scripted,
-      usedAI: false,
-      source: "fallback",
-      calls: 0,
-      uncertainty: FALLBACK_UNCERTAINTY,
-    };
-  }
-
-  try {
-    const answer = await askModel(req.question, req.era, intent, req.context);
-    return {
+  const finish = (
+    answer: string,
+    source: "ai" | "fallback",
+    opts: { usedAI: boolean; calls: number; guard?: string; docs?: { title: string; score: number }[] },
+  ): AskResponse => {
+    trace({
+      ts: new Date().toISOString(),
+      era: req.era,
+      intent,
+      question: req.question,
+      engine: engine.id,
+      source: opts.guard ? "refused" : source,
+      guard: opts.guard,
+      retrievedTitles: (opts.docs ?? []).map((d) => d.title),
+      topScore: opts.docs?.[0]?.score ?? 0,
+      latencyMs: Date.now() - started,
       answer,
-      usedAI: true,
-      source: "ai",
-      calls: 1,
-      uncertainty: AI_UNCERTAINTY,
-    };
-  } catch (err) {
-    log({
-      level: "warn",
-      component: "ai",
-      message: "AI call failed, using fallback",
-      context: { error: err instanceof Error ? err.message : String(err) },
     });
     return {
-      answer: scripted,
-      usedAI: false,
-      source: "fallback",
-      calls: 0,
+      answer,
+      usedAI: opts.usedAI,
+      source,
+      calls: opts.calls,
       uncertainty: FALLBACK_UNCERTAINTY,
     };
+  };
+
+  // 1. INPUT guard
+  const inGuard = guardInput(req.question);
+  if (!inGuard.allow) {
+    log({ level: "info", component: "ai", message: `refused: ${inGuard.reason}` });
+    return finish(inGuard.reply, "fallback", { usedAI: false, calls: 0, guard: inGuard.reason });
+  }
+
+  // 2. RETRIEVE from the local knowledge DB
+  const docs = retrieve(req.question, req.era);
+
+  // 3. GROUNDING guard (refuse rather than hallucinate)
+  const gGuard = guardGrounding(intent, docs, req.era);
+  if (!gGuard.allow) {
+    log({ level: "info", component: "ai", message: `refused: ${gGuard.reason}` });
+    return finish(gGuard.reply, "fallback", { usedAI: false, calls: 0, guard: gGuard.reason, docs });
+  }
+
+  // 4. GENERATE (grounded) + 5. OUTPUT guard
+  try {
+    const res = await engine.generate({ question: req.question, era: req.era, intent, docs, context: req.context });
+    const answer = guardOutput(res.text);
+    const usedAI = engine.id !== "scripted";
+    return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, docs });
+  } catch (err) {
+    log({ level: "warn", component: "ai", message: "generation failed, scripted fallback", context: { error: String(err) } });
+    const res = await scriptedEngine.generate({ question: req.question, era: req.era, intent, docs, context: req.context });
+    return finish(guardOutput(res.text), "fallback", { usedAI: false, calls: 0, docs });
   }
 }
 
 /** Data for the "How our copilot works" page (défi A). */
 export function copilotMeta(): CopilotMeta {
   return {
-    model: MODEL,
+    model: aiAvailable() ? MODEL : "local (scripted + RAG floor; WebLLM in browser)",
     aiEnabled: aiAvailable(),
     dataSent:
-      "Only your question, the current era, and your game progress. No API key, " +
-      "no personal data. The AI key stays on our server; the browser never sees it.",
+      "Everything stays on-device: your question, the current era, and your game progress. " +
+      "No cloud, no API key, no personal data leaves the app.",
     callsPerAction: 1,
     knownLimits: [
-      "May get exact dates slightly wrong — verify anything critical.",
+      "Answers are grounded in our inventions database; it refuses when it has no reliable fact.",
       "Eras 2026 and 2036 are projections, not certainties.",
-      "Works offline in degraded mode with scripted answers if the AI is unavailable.",
-      "Only knows about the museum / time-travel mission; it refuses off-topic requests.",
+      "Works offline with scripted answers if the local model is unavailable.",
+      "Only knows the museum / time-travel mission; it refuses off-topic or unsafe requests.",
     ],
   };
 }

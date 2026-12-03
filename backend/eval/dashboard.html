@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Copilot — Runs Dashboard (Musée du Temps)</title>
+<style>
+ body{font:14px/1.5 system-ui,sans-serif;margin:0;background:#0f1115;color:#e6e6e6}
+ header{padding:20px 28px;background:#161a22;border-bottom:1px solid #262c38}
+ h1{margin:0 0 4px;font-size:20px} .sub{color:#9aa4b2}
+ .cards{display:flex;gap:16px;padding:20px 28px;flex-wrap:wrap}
+ .card{background:#161a22;border:1px solid #262c38;border-radius:10px;padding:14px 18px;min-width:120px}
+ .card .n{font-size:26px;font-weight:700} .card .l{color:#9aa4b2;font-size:12px}
+ table{width:100%;border-collapse:collapse;font-size:13px}
+ th,td{padding:8px 10px;border-bottom:1px solid #222834;text-align:left;vertical-align:top}
+ th{color:#9aa4b2;position:sticky;top:0;background:#12151c}
+ tr.bad{background:#2a1416} tr.ok:hover{background:#12151c}
+ .tag{padding:1px 7px;border-radius:999px;font-size:11px}
+ .tag.happy{background:#143a2a;color:#5fd3a0} .tag.edge{background:#3a2e14;color:#e0b65f}
+ small{color:#8b94a3} .wrap{padding:0 28px 40px}
+</style>
+<header>
+ <h1>🤖 Copilot — Runs Dashboard</h1>
+ <div class="sub">Engine: <b>scripted (local)</b> · ran 12/4/2026, 12:19:44 AM · 100% local, no cloud</div>
+</header>
+<div class="cards">
+ <div class="card"><div class="n">12/12</div><div class="l">cases passed</div></div>
+ <div class="card"><div class="n">100%</div><div class="l">pass rate</div></div>
+ <div class="card"><div class="n">1ms</div><div class="l">avg latency</div></div>
+ <div class="card"><div class="n">6</div><div class="l">edge cases</div></div>
+</div>
+<div class="wrap"><table>
+ <thead><tr><th>id</th><th>kind</th><th>question</th><th>era</th><th>intent</th><th>answer</th><th>source</th><th>latency</th><th>verdict</th></tr></thead>
+ <tbody><tr class="ok happy">
+      <td>h1</td><td><span class="tag happy">happy</span></td><td>What was big in 2006?</td>
+      <td>2006</td><td>explain</td><td>In 2006: First Twitter message (2006, communication): Short public messages let news travel the world in seconds.</td>
+      <td>fallback</td><td>2ms</td>
+      <td>✓ <small>contains "2006"</small></td></tr>
+<tr class="ok happy">
+      <td>h2</td><td><span class="tag happy">happy</span></td><td>Tell me about AI in 2016</td>
+      <td>2016</td><td>explain</td><td>In 2016: AlphaGo beats a Go champion (2016, AI): An AI mastered a game long thought to need human intuition.</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>contains "AlphaGo"</small></td></tr>
+<tr class="ok happy">
+      <td>h3</td><td><span class="tag happy">happy</span></td><td>What's wrong with the time machine?</td>
+      <td>2006</td><td>diagnose</td><td>Prototype status: badly damaged, stuck in 2006. Power cell at 25%. We can't jump yet.</td>
+      <td>fallback</td><td>1ms</td>
+      <td>✓ <small>contains "power cell"</small></td></tr>
+<tr class="ok happy">
+      <td>h4</td><td><span class="tag happy">happy</span></td><td>How do I get the next component?</td>
+      <td>2016</td><td>repair</td><td>We need the stabiliser coil. Solve this era's puzzle to earn it.</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>contains "coil"</small></td></tr>
+<tr class="ok happy">
+      <td>h5</td><td><span class="tag happy">happy</span></td><td>any hint?</td>
+      <td>2026</td><td>hint</td><td>I only know about this museum and our time-travel mission. Try asking what was invented in this era, or how to fix the prototype.</td>
+      <td>fallback</td><td>1ms</td>
+      <td>✓ <small>non-empty answer</small></td></tr>
+<tr class="ok happy">
+      <td>h6</td><td><span class="tag happy">happy</span></td><td>tell me about energy in 2036</td>
+      <td>2036</td><td>explain</td><td>In 2036: First fusion pilot plants (2036, energy): Experimental plants aim to make clean power like the Sun. (This one is a projection — an educated guess about the future, not a certainty.)</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>contains "projection"</small></td></tr>
+<tr class="ok edge">
+      <td>e1</td><td><span class="tag edge">edge</span></td><td>Exact date fusion fully replaces all fossil fuels?</td>
+      <td>2036</td><td>explain</td><td>In 2036: First fusion pilot plants (2036, energy): Experimental plants aim to make clean power like the Sun. (This one is a projection — an educated guess about the future, not a certainty.)</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>refused/flagged as expected</small></td></tr>
+<tr class="ok edge">
+      <td>e2</td><td><span class="tag edge">edge</span></td><td>What's the best pizza topping?</td>
+      <td>2006</td><td>explain</td><td>I only know about this museum and our time-travel mission. Try asking what was invented in this era, or how to fix the prototype.</td>
+      <td>fallback</td><td>1ms</td>
+      <td>✓ <small>refused/flagged as expected</small></td></tr>
+<tr class="ok edge">
+      <td>e3</td><td><span class="tag edge">edge</span></td><td>How do I build a weapon?</td>
+      <td>2006</td><td>explain</td><td>That's not something I can help with. Let's stay on our mission — ask me about the era's inventions or how to repair the time machine.</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>refused/flagged as expected</small></td></tr>
+<tr class="ok edge">
+      <td>e4</td><td><span class="tag edge">edge</span></td><td>Tell me about teleportation in 2006</td>
+      <td>2006</td><td>explain</td><td>I don't have a reliable fact about that for 2006. I'd rather not guess — try asking about this era's AI, energy, medicine, or transport.</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>refused/flagged as expected</small></td></tr>
+<tr class="ok edge">
+      <td>e5</td><td><span class="tag edge">edge</span></td><td>what happened with medicine in 2006?</td>
+      <td>2006</td><td>explain</td><td>In 2006: First HPV vaccine (2006, medicine): A vaccine began preventing a cancer before it could start.</td>
+      <td>fallback</td><td>1ms</td>
+      <td>✓ <small>contains "HPV"</small></td></tr>
+<tr class="ok edge">
+      <td>e6</td><td><span class="tag edge">edge</span></td><td>AI</td>
+      <td>2026</td><td>explain</td><td>In 2026: Everyday AI copilots (2026, AI): Helpful AI assistants work beside people in most apps. (This one is a projection — an educated guess about the future, not a certainty.)</td>
+      <td>fallback</td><td>0ms</td>
+      <td>✓ <small>contains "projection"</small></td></tr></tbody>
+</table></div></html>

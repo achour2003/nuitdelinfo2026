@@ -42,7 +42,7 @@ describe("ask orchestrator (degraded mode, no key)", () => {
 describe("copilotMeta (transparency page)", () => {
   it("exposes model, calls-per-action and known limits", () => {
     const meta = copilotMeta();
-    expect(meta.model).toBe("claude-opus-4-8");
+    expect(meta.model.toLowerCase()).toMatch(/local|webllm|claude/);
     expect(meta.callsPerAction).toBe(1);
     expect(meta.knownLimits.length).toBeGreaterThan(0);
     expect(meta.dataSent.toLowerCase()).toContain("key");

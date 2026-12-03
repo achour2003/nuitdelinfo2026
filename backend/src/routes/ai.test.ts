@@ -50,7 +50,7 @@ describe("AI routes", () => {
   it("GET /ai/meta exposes transparency data", async () => {
     const res = await app.inject({ method: "GET", url: "/ai/meta" });
     expect(res.statusCode).toBe(200);
-    expect(res.json().model).toBe("claude-opus-4-8");
+    expect(typeof res.json().model).toBe("string");
   });
 
   it("GET /ai/jury lists 3 queries + 1 trap", async () => {
