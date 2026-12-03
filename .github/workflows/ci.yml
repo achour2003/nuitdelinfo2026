@@ -1,0 +1,183 @@
+# CI — Jidoka : la ligne s'arrête au premier défaut.
+# Le job agrégé `ci-ok` est le seul check requis par la protection de `main`
+# (les jobs sautés parce qu'un projet n'existe pas encore comptent comme verts).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: test (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend, shared]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect project
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f "${{ matrix.project }}/package.json" ]; then echo "present=true" >> "$GITHUB_OUTPUT";
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::${{ matrix.project }}/package.json absent — job sauté"; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: ${{ hashFiles(format('{0}/package-lock.json', matrix.project)) != '' && 'npm' || '' }}
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      # Comme l'usine Toyota : `npm ci` → package-lock.json obligatoire (Poka-yoke).
+      - name: Install (npm ci)
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          [ -f package-lock.json ] || { echo "::error::package-lock.json manquant — l'usine Toyota fait 'npm ci' et échouera. Commitez le lockfile."; exit 1; }
+          npm ci
+
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        run: npm run typecheck --if-present
+
+      # Même commande que l'usine Toyota : script `test` (Vitest) + options de couverture LCOV.
+      - name: Tests + coverage (LCOV)
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          [ -n "$(jq -r '.scripts.test // empty' package.json)" ] || { echo "::error::script \"test\" absent — l'usine Toyota ne détectera pas ce projet."; exit 1; }
+          jq -e '.devDependencies["@vitest/coverage-v8"] // .dependencies["@vitest/coverage-v8"]' package.json >/dev/null \
+            || echo "::warning::@vitest/coverage-v8 absent — pas de couverture pour SonarCloud (10 pts)."
+          npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: npm run build --if-present
+
+      - name: Upload coverage
+        if: steps.detect.outputs.present == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.project }}
+          path: ${{ matrix.project }}/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  gitleaks:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+            detect --source /repo --redact --verbose --exit-code 1
+
+  docker-build:
+    name: docker build (${{ matrix.service }})
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect project
+        id: detect
+        run: |
+          if [ -f "${{ matrix.service }}/package.json" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.detect.outputs.present == 'true'
+      - name: Build image (no push)
+        if: steps.detect.outputs.present == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/${{ matrix.service }}.Dockerfile
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  # Quality Gate SonarCloud sur chaque PR (le workflow Toyota ne scanne que main).
+  # Paramètres identiques à ceux imposés par l'usine Toyota (quality_factory/sonar.py).
+  # Actif dès que la variable de repo SONAR_ORG et le secret SONAR_TOKEN existent.
+  sonar:
+    name: sonarcloud quality gate
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.SONAR_ORG != ''
+    needs: node
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-artifacts/node
+      - name: SonarCloud scan + wait for Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >
+            -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}
+            -Dsonar.organization=${{ vars.SONAR_ORG }}
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/*.min.js,**/vendor/**,**/dist/**,**/node_modules/**,coverage-artifacts/**,**/dto/**,**/entity/**,**/model/**
+            -Dsonar.coverage.exclusions=**/*.test.*,**/*.spec.*,**/test/**,**/tests/**,coverage-artifacts/**,**/dto/**,**/entity/**,**/model/**
+            -Dsonar.javascript.lcov.reportPaths=coverage-artifacts/node/**/lcov.info
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [node, gitleaks, docker-build, sonar]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verdict
+        run: |
+          echo '${{ toJSON(needs) }}' | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo '${{ toJSON(needs) }}' | jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' >/dev/null; then
+            echo "::error::Ligne arrêtée (Jidoka) — un job a échoué."; exit 1
+          fi
+
+  andon:
+    name: andon
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci-ok]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -z "$WEBHOOK" ] && { echo "::warning::DISCORD_WEBHOOK_URL absent"; exit 0; }
+          msg="🚨 **ANDON** — CI rouge sur \`main\` (${GITHUB_SHA::7}) par ${GITHUB_ACTOR}. On arrête les features et on répare : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          jq -n --arg c "$msg" '{content:$c}' | curl -fsS -H 'Content-Type: application/json' -d @- "$WEBHOOK"
