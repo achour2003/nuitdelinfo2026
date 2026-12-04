@@ -4,6 +4,7 @@ import { Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
+import { adminGuard, type AdminAccess } from '../src/http/correlation';
 import { serveMetrics, stdoutComponent, stdoutLogger } from '../src/http/ops';
 
 describe('stdout logs for Loki (docs/devops.md §5)', () => {
@@ -67,6 +68,32 @@ describe('GET /metrics (Prometheus)', () => {
       server.close();
       await app.close();
     }
+  });
+});
+
+describe('admin access (ADMIN_TOKEN)', () => {
+  async function adminStatus(access: AdminAccess, headers: Record<string, string> = {}, url = '/admin-data') {
+    const app = Fastify();
+    app.get('/admin-data', { preHandler: adminGuard(access) }, async () => ({ ok: true }));
+    const res = await app.inject({ method: 'GET', url, headers });
+    await app.close();
+    return res.statusCode;
+  }
+
+  it('is open in local dev when no token is set', async () => {
+    expect(await adminStatus({})).toBe(200);
+  });
+
+  it('is disabled in production when no token is set', async () => {
+    expect(await adminStatus({ production: true })).toBe(503);
+  });
+
+  it('requires the token from the header, or from ?token= for EventSource', async () => {
+    const access = { adminToken: 'secret', production: true };
+    expect(await adminStatus(access)).toBe(401);
+    expect(await adminStatus(access, { 'x-admin-token': 'wrong' })).toBe(401);
+    expect(await adminStatus(access, { 'x-admin-token': 'secret' })).toBe(200);
+    expect(await adminStatus(access, {}, '/admin-data?token=secret')).toBe(200);
   });
 });
 
