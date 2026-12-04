@@ -78,7 +78,7 @@ function selectRange(index) {
 function clearRange() {
   state.range = null;
   renderRibbon();
-  reloadView();
+  void reloadView();
 }
 
 // ---------- Health board ----------
@@ -101,7 +101,7 @@ function renderHealth() {
           'aria-label': `${c.component}: ${c.status}, ${numbers}. ${pressed ? 'Remove filter' : 'Filter on it'}`,
           onclick: () => {
             state.component = pressed ? null : c.component;
-            loadAll();
+            void loadAll();
           },
         },
         h('span', { class: 'name' }, h('span', { class: `lamp ${c.status}` }), h('span', { class: 'component', title: c.component }, c.component), h('span', { class: 'status-word' }, c.status)),
@@ -132,7 +132,7 @@ register({
   render,
   chips: (chip) => [
     state.range && chip(`${fmtFull.format(new Date(state.range.from))} – ${fmtShortTime.format(new Date(state.range.to))}`, clearRange),
-    state.component && chip(state.component, () => { state.component = null; loadAll(); }),
+    state.component && chip(state.component, () => { state.component = null; void loadAll(); }),
   ].filter(Boolean),
   keys: { Escape: () => state.range && clearRange() },
 });
