@@ -78,9 +78,10 @@ The défi's admin arrives at 10:30 with "users said it crashed yesterday". Chron
 | *Why*? | **Diagnosis placard**: a rule-based playbook (`src/logging/diagnose.ts`) gives a probable cause, the next action and **who to ping**. Works offline, no AI. |
 | *Hand it to the devs* | **Hand-off ticket**: one key (`c`) produces a Markdown ticket with cause, owner, breadcrumbs, stack and context. |
 | *Is it fixed?* | **Triage**: acknowledge, resolve, add a note. A resolved incident that comes back is flagged **regression**. Every status change is itself logged. |
+| *Is someone cheating?* | **Players**: every run with its trust level (clean, suspicious, blocked) and the rules broken in the window. A player's trace lists their moves with the evidence for each refused or flagged one. |
 | *Is it happening right now?* | **Live**: new entries stream in over Server-Sent Events (`l` pauses and counts what you missed). |
 
-Keyboard-first (`j`/`k`, `Enter`, `a`, `r`, `c`, `t`, `1`/`2`, `/`, `l`, `Esc`, `?`), screen-reader labels on every control (the time ribbon included), `prefers-reduced-motion` respected.
+Keyboard-first (`j`/`k`, `Enter`, `a`, `r`, `c`, `t`, `1`/`2`/`3`, `/`, `l`, `Esc`, `?`), screen-reader labels on every control (the time ribbon included), `prefers-reduced-motion` respected.
 
 Plain HTML, CSS and ES modules in `admin/`, no build step (`npm run build` copies them to `dist/admin`).
 `js/core.js` holds the state, the API client and the DOM helper: the page is only ever built with

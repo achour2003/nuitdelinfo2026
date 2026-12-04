@@ -256,4 +256,35 @@ describe('Chronoscope console', () => {
     const strayText = [...$('#detail').childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
     expect(strayText.map((node) => node.textContent)).toEqual([]);
   });
+
+  it("shows the referee's players and a cheater's moves", async () => {
+    expect(text('#headline')).toContain('cheaters blocked');
+    press('3');
+    await until(() => $$('#list-body .player').length >= 10);
+    expect(text('.referee-summary')).toMatch(/flagged.*blocked by the referee/);
+
+    const trust = $<HTMLSelectElement>('#trust-filter');
+    trust.value = 'blocked';
+    trust.dispatchEvent(new Event('change'));
+    await until(() => $$('#list-body .player').length === 1);
+
+    $$('#list-body .player')[0].click();
+    await until(() => text('#detail-title') === 'pl-c4ea7e');
+    expect(text('#detail')).toContain('puzzle-without-discoveries');
+    expect(text('#detail')).toContain('impossible-score');
+
+    $$('#detail .timeline button.link-button').find((b) => b.textContent?.startsWith('▶'))!.click();
+    await until(() => text('#detail-title') === 'What happened in this session');
+
+    trust.value = '';
+    trust.dispatchEvent(new Event('change'));
+    await until(() => $$('#list-body .player').length >= 10);
+
+    FakeEventSource.last!.emit('entry', {
+      entry: { id: 2, timestamp: new Date().toISOString(), level: 'warn', component: 'backend.anticheat', message: 'Refused move: era-skip', context: { playerId: 'pl-c4ea7e', verdict: 'rejected', detail: 'Jumped from e2006 to e2036.' } },
+    });
+    await until(() => toasts().some((t) => t.includes('Cheat refused · pl-c4ea7e')));
+    $$('#toasts .toast').find((t) => t.textContent?.includes('Cheat refused'))!.click();
+    await until(() => text('#detail-title') === 'pl-c4ea7e');
+  });
 });
