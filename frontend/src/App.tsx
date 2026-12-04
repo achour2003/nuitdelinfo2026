@@ -1,5 +1,6 @@
 import { Soundscape } from './ui/Soundscape';
 import { Suspense, lazy } from 'react';
+import { AdminLogsPage } from './admin/AdminLogsPage';
 import { CompanionProvider } from './companion/CompanionContext';
 import { GameProvider } from './game/GameContext';
 import { useHashRoute } from './lib/useHashRoute';
@@ -26,7 +27,7 @@ export function App() {
             <Suspense fallback={<p className="loading" role="status">Chargement du musée…</p>}>
               <MuseumPage />
             </Suspense>
-          ) : route === 'copilot' ? <CopilotPage /> : <HomePage />}
+          ) : route === 'copilot' ? <CopilotPage /> : route === 'admin' ? <AdminLogsPage /> : <HomePage />}
         </ErrorBoundary>
         <ErrorBoundary name="companion">
           <Soundscape />
