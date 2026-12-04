@@ -350,6 +350,25 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .cinematic__progress { display: flex; gap: 5px; }
 .cinematic__progress span { width: 22px; height: 2px; background: rgba(244, 234, 214, 0.2); }
 .cinematic__progress span.on { background: var(--brass); }
+/* Film look: vignette + grain everywhere, a light leak on big moments, red tint on malfunction. */
+.cinematic__fx { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+.cinematic__fx::before {
+  content: ''; position: absolute; inset: -50%; opacity: 0.09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.5s steps(4) infinite;
+}
+.cinematic__fx::after { content: ''; position: absolute; inset: 0; opacity: 0; }
+.cinematic__fx--teleport::after, .cinematic__fx--teleportHome::after, .cinematic__fx--charge::after, .cinematic__fx--celebrate::after {
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 214, 140, 0.35) 48%, rgba(94, 242, 224, 0.25) 56%, transparent 72%);
+  animation: light-leak 2.4s ease-out both;
+}
+.cinematic__fx--malfunction::after { background: radial-gradient(ellipse at center, transparent 40%, rgba(255, 40, 40, 0.35) 100%); animation: alarm 1.4s ease-in-out 2; }
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-5%, 3%); } 50% { transform: translate(4%, -4%); } 75% { transform: translate(-3%, -2%); } 100% { transform: translate(0, 0); } }
+@keyframes light-leak { 0% { opacity: 0; transform: translateX(-30%); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateX(30%); } }
+@keyframes alarm { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cinematic__fx::before, .cinematic__fx::after { animation: none; }
+}
 
 /* ------------------------------------------------------------ warp layers */
 .warp { position: absolute; inset: 0; z-index: 19; pointer-events: none; overflow: hidden; }

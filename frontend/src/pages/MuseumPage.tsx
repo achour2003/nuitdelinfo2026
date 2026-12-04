@@ -7,6 +7,7 @@ import { ERAS, REQUIRED_DISCOVERIES, findExhibit } from '../game/eras';
 import { useGame } from '../game/GameContext';
 import { canStartArcade, canStartExam, discoveredInCurrentEra, hasRoomComponent } from '../game/progress';
 import type { SceneId } from '../game/types';
+import { audio, type Sfx } from '../lib/audio';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { ArcadeDialog } from '../minigames/ArcadeDialog';
 import { ExamDialog } from '../minigames/ExamDialog';
@@ -27,6 +28,16 @@ import { Hud } from '../ui/Hud';
 import { TUTORIAL_STEPS, Tutorial, type TutorialStep } from '../ui/Tutorial';
 
 const MuseumCanvas = lazy(() => import('../scenes/MuseumCanvas').then(module => ({ default: module.MuseumCanvas })));
+
+/** Sound for each cinematic beat (silent when sound is off). */
+const CUE_SFX: Partial<Record<WorldCue, Sfx>> = {
+  malfunction: 'glitch',
+  teleport: 'teleport',
+  teleportHome: 'teleport',
+  arrive: 'arrive',
+  charge: 'discover',
+  celebrate: 'success',
+};
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -84,6 +95,8 @@ export function MuseumPage() {
   const cineLines = progress.phase === 'intro' ? INTRO : progress.phase === 'ending' ? ENDING : null;
 
   const onCue = useCallback((cue: WorldCue) => {
+    const fx = CUE_SFX[cue];
+    if (fx) audio.play(fx);
     if (cue === 'teleport' || cue === 'teleportHome') {
       const target: SceneId = cue === 'teleport' ? ERAS[0].id : 'home2046';
       setTimeout(() => setDisplayScene(target), 700);
