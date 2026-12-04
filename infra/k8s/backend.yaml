@@ -52,6 +52,10 @@ spec:
             - { name: LOG_LEVEL, value: info }
             - { name: AI_ENABLED, value: "true" }
             - { name: CORS_ORIGIN, value: "https://museum.84-46-249-140.sslip.io" }
+            # Obligatoire en production : sans lui, l'API d'admin (logs, incidents) refuse de servir.
+            # Secret hors git : kubectl -n museum create secret generic museum-backend --from-literal=admin-token=…
+            - name: ADMIN_TOKEN
+              valueFrom: { secretKeyRef: { name: museum-backend, key: admin-token } }
           envFrom:
             # kubectl -n museum create secret generic backend-secrets \
             #   --from-literal=ANTHROPIC_API_KEY=… --from-literal=ADMIN_TOKEN=…
@@ -93,3 +97,4 @@ spec:
   selector: { app.kubernetes.io/name: backend }
   ports:
     - { name: http, port: 3000, targetPort: http }
+    - { name: metrics, port: 9464, targetPort: metrics }   # GET /metrics seul (Prometheus)
