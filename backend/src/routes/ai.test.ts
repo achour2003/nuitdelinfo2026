@@ -77,6 +77,14 @@ describe("AI routes", () => {
     expect(typeof res.json().id).toBe("string");
   });
 
+  it("GET /ui/companion serves the test chat; unknown page is 404", async () => {
+    const ok = await app.inject({ method: "GET", url: "/ui/companion" });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.body).toContain("Companion");
+    const missing = await app.inject({ method: "GET", url: "/ui/nope" });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it("GET /ai/jury lists 3 queries + 1 trap", async () => {
     const res = await app.inject({ method: "GET", url: "/ai/jury" });
     expect(res.statusCode).toBe(200);

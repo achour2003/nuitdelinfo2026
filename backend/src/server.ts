@@ -1,4 +1,6 @@
 import Fastify from "fastify";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { registerAiRoutes } from "./routes/ai";
 import { useLangfuse } from "./obs/trace";
 import { makeLangfuseTracer } from "./obs/langfuse";
@@ -40,6 +42,20 @@ export function buildServer() {
 
   app.get("/health", async () => ({ ok: true }));
   registerAiRoutes(app, log);
+
+  // Test UIs served by the backend itself (one process to run, same origin).
+  const PAGES: Record<string, string> = {
+    companion: "../demo/companion.html", // chat with the Phi companion
+    ops: "../demo/ops.html", // live MLOps metrics
+    dashboard: "../eval/dashboard.html", // eval run results
+  };
+  app.get("/ui/:page", async (req, reply) => {
+    const rel = PAGES[(req.params as { page: string }).page];
+    if (!rel) return reply.code(404).send({ error: "unknown page" });
+    const html = await readFile(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+    return reply.type("text/html").send(html);
+  });
+  app.get("/", async (_req, reply) => reply.redirect("/ui/companion"));
 
   return app;
 }
