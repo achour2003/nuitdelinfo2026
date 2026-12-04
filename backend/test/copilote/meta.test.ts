@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app';
+import { Database } from '../../src/db/database';
 import { JURY_QUERIES } from '../../src/ai/jury';
 import { copiloteMeta, KNOWN_LIMITS } from '../../src/ai/meta';
 import { scriptedEngine } from '../../src/engine/scripted';
@@ -31,7 +32,7 @@ describe('copiloteMeta', () => {
 describe('GET /ai/meta', () => {
   it('serves the page data with the jury queries', async () => {
     const log = { info: () => {}, warn: () => {} };
-    const { app } = await buildApp({ config: { corsOrigins: [] }, copilote: { engine: scriptedEngine, log } });
+    const { app } = await buildApp({ db: await Database.open(':memory:'), config: { corsOrigins: [] }, copilote: { engine: scriptedEngine, log } });
     const res = await app.inject({ method: 'GET', url: '/ai/meta' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ engine: 'scripted', aiEnabled: false, juryQueries: JURY_QUERIES });
