@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { PLAYER_HEADER, REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
 import type { Config } from './config';
+import { copilote, type CopiloteOptions } from './copilote';
 import { generateRequestId } from './http/correlation';
 
 export type AppConfig = Pick<Config, 'corsOrigins'>;
@@ -9,13 +10,15 @@ export type AppConfig = Pick<Config, 'corsOrigins'>;
 export interface AppDeps {
   config: AppConfig;
   now?: () => Date;
+  /** The companion's engine and logger; by default chosen from the environment. */
+  copilote?: CopiloteOptions;
 }
 
 export interface App {
   app: FastifyInstance;
 }
 
-export async function buildApp({ config, now = () => new Date() }: AppDeps): Promise<App> {
+export async function buildApp({ config, now = () => new Date(), copilote: copiloteOptions = {} }: AppDeps): Promise<App> {
   const app = Fastify({ logger: false, genReqId: generateRequestId, trustProxy: true });
 
   await app.register(cors, {
@@ -31,6 +34,8 @@ export async function buildApp({ config, now = () => new Date() }: AppDeps): Pro
   });
 
   app.get('/health', async () => ({ status: 'ok', time: now().toISOString() }));
+
+  await app.register(copilote, copiloteOptions);
 
   return { app };
 }
