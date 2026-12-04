@@ -16,7 +16,7 @@ npm start          # node dist/server.js (what the Docker image runs)
 
 Settings come from the environment (see [`.env.example`](.env.example)): `PORT` (3000), `HOST`, `CORS_ORIGIN`,
 `NODE_ENV`, `ADMIN_TOKEN`, `METRICS_PORT`, `LOG_LEVEL`, `DB_PATH`, `SLOW_REQUEST_MS`,
-`CLIENT_LOGS_PER_MINUTE`, `LOG_RETENTION_DAYS`.
+`CLIENT_LOGS_PER_MINUTE`, `LOG_RETENTION_DAYS`, `ENABLE_DEBUG_ROUTES`.
 
 ## Routes
 
@@ -28,6 +28,13 @@ Settings come from the environment (see [`.env.example`](.env.example)): `PORT` 
 | `POST /logs/batch` | `{ sessionId, entries[≤25] }` → 202; also `text/plain` for `navigator.sendBeacon` |
 | `GET /logs` | Admin. Filters: `since`, `until`, `days`, `component`, `level`, `requestId`, `sessionId`, `q`, `limit` |
 | `GET /logs/trace/:sessionId` | Admin. Everything one browser tab did, oldest first |
+| `GET /logs/stats?hours=` | Admin. Timeline buckets, spikes, component health, open incidents |
+| `GET /logs/stream` | Admin. Server-Sent Events, one `entry` event per new log (token via `?token=`) |
+| `GET /issues?status=&component=&hours=` | Admin. Incidents (identical errors grouped) with their diagnosis |
+| `GET /issues/:fingerprint` | Admin. One incident, its latest occurrences and 24 h hourly counts |
+| `PATCH /issues/:fingerprint` | Admin. `{ status?: open\|acknowledged\|resolved, note? }` |
+| `GET /issues/:fingerprint/report` | Admin. Markdown hand-off ticket |
+| `GET /debug/error?kind=handler\|db` | Only with `ENABLE_DEBUG_ROUTES=true`: a real backend error for the demo |
 | `GET /components` | The four repair components |
 | `POST /progress` (or `/progress/:playerId`) | The frontend's state snapshot, judged by the referee: `200 { verdict, findings, player }`, or `409` if refused |
 | `GET /progress/:playerId` | The run as the referee sees it |
@@ -45,6 +52,12 @@ Failed requests are logged by the Fastify error handler: validation and 4xx as `
 under `backend.http`, or `backend.db` with the SQL when a query failed. The client only ever sees
 `{ error, requestId }`. The browser may only report `frontend.*` components, and one IP may send at most
 `CLIENT_LOGS_PER_MINUTE` entries.
+
+Before storing, secrets (API keys, tokens, emails, credentials) are redacted. Every warning and error gets a
+**fingerprint** (component + message with numbers, ids and URLs stripped), so identical errors become one
+**incident** with counts, sessions, a triage status and a rule-based diagnosis naming the likely owner.
+A resolved incident that happens again is flagged as a regression. The API path stays `/issues`; the
+console calls them incidents, so they are not confused with the project's GitHub issues.
 
 
 Every response carries an `x-request-id` header. A well-formed `x-request-id` sent by the
