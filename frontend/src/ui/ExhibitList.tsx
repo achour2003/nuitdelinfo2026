@@ -1,5 +1,6 @@
 import type { Era } from '../game/types';
 import { Modal } from './Modal';
+import { Specimen } from './Specimen';
 
 /** Keyboard / screen-reader path to every exhibit: the 3D walk is optional. */
 export function ExhibitList({
@@ -25,11 +26,11 @@ export function ExhibitList({
           return (
             <li key={x.id}>
               <button type="button" onClick={() => onOpen(x.id)}>
-                <span className={`dot ${found ? 'dot--found' : ''}`} aria-hidden="true" />
+                <Specimen exhibit={x} />
                 <span>
-                  <strong>{x.title}</strong> — {x.year}, {x.field}
+                  <strong>{x.title}</strong><small>{x.year} · {x.field}</small>
                 </span>
-                <span className="sr-only">{found ? ' (déjà découvert)' : ' (nouveau)'}</span>
+                <span className="exhibit-list__state">{found ? '✓ Découvert' : 'Nouveau'}</span>
               </button>
             </li>
           );

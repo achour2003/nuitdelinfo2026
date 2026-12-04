@@ -19,7 +19,7 @@ export function ExamDialog({
 }) {
   const questions = examFor(era, discovered);
   const clues = questions.map((q) => era.exhibits.find((x) => x.question.id === q.id && discovered.includes(x.id))?.clue);
-  const reward = era.puzzle === 'breakout' ? `La ${era.component.name} est prête : réussis pour l'installer et quitter la salle.` : `Réussis pour obtenir : ${era.component.name}.`;
+  const reward = `Composant assemblé · ${era.component.name}.`;
   return (
     <Modal title="Contrôle de sortie" kicker={`Station de réparation · ${era.name}`} onClose={onClose}>
       <p className="puzzle__intro">

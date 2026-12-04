@@ -61,6 +61,15 @@ describe('progressReducer', () => {
     expect(s).toMatchObject({ eraIndex: quizIdx + 1, phase: 'explore' });
   });
 
+  it('assembles fragments into the room component during the exam, once', () => {
+    let s = discoverN(explore({ eraIndex: quizIdx }), REQUIRED_DISCOVERIES);
+    s = progressReducer(s, { type: 'START_EXAM' });
+    s = progressReducer(s, { type: 'FRAGMENTS_ASSEMBLED' });
+    expect(s.componentsEarned).toEqual([ERAS[quizIdx].component.id]);
+    expect(progressReducer(s, { type: 'FRAGMENTS_ASSEMBLED' })).toBe(s);
+    expect(progressReducer(explore(), { type: 'FRAGMENTS_ASSEMBLED' }).componentsEarned).toEqual([]);
+  });
+
   it('can cancel the arcade or the exam', () => {
     expect(progressReducer(explore({ phase: 'exam' }), { type: 'CANCEL' }).phase).toBe('explore');
     expect(progressReducer(explore({ phase: 'arcade' }), { type: 'CANCEL' }).phase).toBe('explore');

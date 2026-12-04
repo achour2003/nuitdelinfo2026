@@ -4,7 +4,7 @@ React + Vite + TypeScript + Babylon.js. Owner: Amine (défis B, C + 3D scenes).
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (proxies /ai /logs /progress /score to :3000)
+npm run dev        # http://localhost:5173 (proxies /api/* to the backend on :3000, prefix stripped)
 npm test           # Vitest
 npm run coverage   # LCOV in coverage/lcov.info (for SonarCloud)
 npm run build      # typecheck + production build
@@ -25,6 +25,8 @@ npm run build      # typecheck + production build
 | `src/pages/` | Home (copilot entry point), Museum, "Comment marche Tiko" | A |
 
 ## Backend contract expected (Abdelhamid / Oussama)
+
+All calls go through the relative `/api` prefix (`VITE_API_BASE`, default `/api`).
 
 - `POST /ai/ask` `{ question, era, context? }` → `{ answer, usedAI, calls }`
 - `POST /logs` one `{ timestamp, level, component, message, context? }` per request
