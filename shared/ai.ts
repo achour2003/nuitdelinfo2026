@@ -55,3 +55,27 @@ export interface AskResponse {
   /** The companion's own statement of its limits, shown in the UI. */
   uncertainty: string;
 }
+
+/** The player's verdict on one answer: 👍 or 👎. */
+export const FEEDBACK_RATINGS = ['up', 'down'] as const;
+export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
+
+/** Body of `POST /ai/feedback`. */
+export interface FeedbackRequest {
+  /** The `id` of the answer, from `AskResponse`. */
+  id: string;
+  rating: FeedbackRating;
+}
+
+/** Reply of `GET /ai/stats`: what the companion cost and how players rated it. */
+export interface AiStats {
+  /** Questions the companion answered (one per player action). */
+  actions: number;
+  /** Model calls spent on them in total. */
+  aiCalls: number;
+  /** Model calls per player action, rounded to 2 decimals (0 when scripted). */
+  callsPerAction: number;
+  /** Answers per source: live model, scripted brain or guardrail refusal. */
+  bySource: Record<AnswerSource, number>;
+  feedback: Record<FeedbackRating, number>;
+}
