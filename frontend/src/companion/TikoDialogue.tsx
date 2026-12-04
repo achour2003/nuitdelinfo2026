@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { findExhibit } from '../game/eras';
 import { useGame } from '../game/GameContext';
+import { audio } from '../lib/audio';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { useCompanion, type ChatMessage } from './CompanionContext';
 import { Tiko } from './Tiko';
@@ -106,6 +107,13 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
   }, [bubbleMsg, c.busy]);
   const unread = !!bubbleMsg && bubbleMsg.id !== readId;
   const showBubble = !c.settings.muted && (unread || (open && c.busy));
+  // Tiko's voice: robot blips each time a new line appears (no-op while sound is off).
+  const voiced = useRef<number | null>(null);
+  useEffect(() => {
+    if (!bubbleMsg || c.settings.muted || voiced.current === bubbleMsg.id) return;
+    voiced.current = bubbleMsg.id;
+    audio.speak(bubbleMsg.text);
+  }, [bubbleMsg, c.settings.muted]);
 
   const send = (text: string) => {
     const q = text.trim();
