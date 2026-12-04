@@ -1,11 +1,20 @@
-import type { LogEntry, LogQuery, NewLogEntry } from '../../../shared/types';
+import {
+  LOG_COMPONENTS,
+  type ComponentHealth,
+  type LogComponent,
+  type LogEntry,
+  type LogQuery,
+  type NewLogEntry,
+  type StatsBucket,
+} from '../../../shared/types';
 import type { Database, Params, Row } from '../db/database';
 
 /** Context larger than this is cut, so one noisy client cannot bloat the database. */
 export const MAX_CONTEXT_CHARS = 8000;
 export const DEFAULT_LIMIT = 200;
 export const MAX_LIMIT = 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 const COLUMNS = 'id, timestamp, level, component, message, context, fingerprint, request_id, session_id';
 
@@ -74,6 +83,57 @@ export class LogStore {
 
   latest(fingerprint: string): LogEntry | undefined {
     return this.query({ fingerprint, limit: 1 })[0];
+  }
+
+  /** Counts per time bucket and level, empty buckets included. */
+  buckets(from: Date, to: Date, bucketMinutes: number): StatsBucket[] {
+    const bucketMs = bucketMinutes * 60 * 1000;
+    const count = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / bucketMs));
+    const buckets: StatsBucket[] = Array.from({ length: count }, (_, i) => ({
+      start: new Date(from.getTime() + i * bucketMs).toISOString(),
+      error: 0,
+      warn: 0,
+      info: 0,
+    }));
+    const rows = this.db.all(
+      `SELECT CAST((julianday(timestamp) - julianday(?)) * 1440 / ? AS INTEGER) AS bucket, level, COUNT(*) AS n
+       FROM logs WHERE timestamp >= ? AND timestamp < ? GROUP BY bucket, level`,
+      [from.toISOString(), bucketMinutes, from.toISOString(), to.toISOString()],
+    );
+    for (const row of rows) {
+      const bucket = buckets[Number(row.bucket)];
+      const level = row.level as keyof Omit<StatsBucket, 'start'>;
+      if (bucket && level in bucket) bucket[level] += Number(row.n);
+    }
+    return buckets;
+  }
+
+  health(now: Date): ComponentHealth[] {
+    const hourAgo = new Date(now.getTime() - HOUR_MS).toISOString();
+    const dayAgo = new Date(now.getTime() - DAY_MS).toISOString();
+    const rows = this.db.all(
+      `SELECT component,
+              SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS last_hour,
+              SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS last_day,
+              MAX(timestamp) AS last_error
+       FROM logs WHERE level = 'error' AND timestamp >= ? GROUP BY component`,
+      [hourAgo, dayAgo, dayAgo],
+    );
+    const byComponent = new Map(rows.map((row) => [String(row.component), row]));
+    // The known components always show; a frontend zone appears while it has errors in the last day.
+    const components = [...new Set<LogComponent>([...LOG_COMPONENTS, ...(byComponent.keys() as Iterable<LogComponent>)])];
+    return components.map((component) => {
+      const row = byComponent.get(component);
+      const errorsLastHour = Number(row?.last_hour ?? 0);
+      const errorsLastDay = Number(row?.last_day ?? 0);
+      return {
+        component,
+        status: errorsLastHour >= 10 ? 'down' : errorsLastHour > 0 ? 'degraded' : 'ok',
+        errorsLastHour,
+        errorsLastDay,
+        ...(row?.last_error ? { lastErrorAt: String(row.last_error) } : {}),
+      };
+    });
   }
 
   /** Deletes entries older than `days`; returns how many. */
