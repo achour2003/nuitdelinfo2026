@@ -1,3 +1,4 @@
+import { SECRET_ID } from '../game/museumSecrets';
 import type { Era } from '../game/types';
 import { Modal } from './Modal';
 import { Specimen } from './Specimen';
@@ -36,6 +37,7 @@ export function ExhibitList({
           );
         })}
       </ul>
+      <button className="btn btn--link exhibit-list__archive" type="button" onClick={() => onOpen(SECRET_ID)}>Boîte d’archives</button>
       <button type="button" className="btn btn--primary" onClick={onMachine}>
         {machineLabel}
       </button>
