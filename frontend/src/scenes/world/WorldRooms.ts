@@ -244,11 +244,12 @@ export class WorldRooms extends WorldCore {
 
     const fieldColors = { Communication:'#7cbfe0', Médecine:'#6ed3b2', IA:'#bb9ae8', Transport:'#efaa75', Environnement:'#91c87c', Énergie:'#ebc95e', Science:'#74d7d4' };
     const fieldColor = fieldColors[x.field];
+    const displayMaterial = { retro:'#554335', modern:'#485763', future:'#28484a', neon:'#382f4b', home:'#303b43' }[this.visual.style];
     const sides = this.visual.style === 'retro' ? 48 : this.visual.style === 'modern' ? 4 : 6;
     const platform = MeshBuilder.CreateCylinder('gallery-island', { diameter: 4.65, height: .065, tessellation: sides }, this.scene);
     platform.parent = group;
     platform.position.y = .035;
-    platform.material = mats.get(this.visual.style === 'retro' ? '#3d3932' : '#273642');
+    platform.material = mats.get(displayMaterial);
     platform.receiveShadows = true;
     const border = trimRing('domain-inlay', {diameter:4.15,thickness:.025,tessellation:sides},this.scene);
     border.parent = group; border.position.y = .078;
@@ -271,6 +272,12 @@ export class WorldRooms extends WorldCore {
     pedestal.parent = group;
     pedestal.position.y = 0.5;
     pedestal.material = mats.get(this.visual.style === 'retro' ? '#5c3d22' : this.visual.style === 'neon' || this.visual.style === 'future' ? '#1c2233' : '#f1f4f8');
+    const mount = MeshBuilder.CreateCylinder('object-mount', {
+      diameterTop: 1.15, diameterBottom: 1.3, height: .09, tessellation: 32,
+    }, this.scene);
+    mount.parent = group;
+    mount.position.y = 1.085;
+    mount.material = mats.get('#253130');
     pedestal.checkCollisions = true;
     pedestal.receiveShadows = true;
     this.shadows.addShadowCaster(pedestal);
@@ -286,30 +293,23 @@ export class WorldRooms extends WorldCore {
     ring.position.y = 1.08;
     ring.material = mats.get(accent, 0.8);
     this.glowOn(ring);
-    const glass = MeshBuilder.CreateCylinder(`glass-${x.id}`, { diameter: 1.25, height: 1.35, tessellation: 48 }, this.scene);
-    glass.parent = group;
-    glass.position.y = 1.68;
-    const gm = mats.get('#bfe6ff', 0, .065);
-    gm.specularPower = 128;
-    gm.backFaceCulling = false;
-    glass.material = gm;
 
     const model = buildModel(x.model, this.scene, mats, accent, x.id);
     model.parent = group;
-    model.position.y = 1.08;
+    model.position.y = 1.145;
     model.getChildMeshes().forEach((m) => this.shadows.addShadowCaster(m));
     this.spinners.push(model);
 
-    const fixture = MeshBuilder.CreateCylinder(`fixture-${x.id}`, { diameter: 0.45, height: 0.12 }, this.scene);
+    const fixture = MeshBuilder.CreateCylinder(`fixture-${x.id}`, { diameter: 0.52, height: 0.18, tessellation: 24 }, this.scene);
     fixture.parent = group;
     fixture.position.y = ROOM_HEIGHT - 0.06;
     fixture.material = mats.get('#ffffff', 0.9);
 
     const plaque = this.textPlane(`plaque-${x.id}`, 1.3, 0.62, (ctx, W, H) => {
-      ctx.fillStyle = '#0a0f1d';
+      ctx.fillStyle = '#1b2320';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = accent;
-      ctx.fillRect(0, 0, 16, H);
+      ctx.fillStyle = fieldColor;
+      ctx.fillRect(0, 0, W, 12);
       ctx.fillStyle = '#f7fafc';
       ctx.font = 'bold 64px sans-serif';
       wrapText(ctx, x.title, W - 80)
@@ -337,7 +337,7 @@ export class WorldRooms extends WorldCore {
     this.markers.set(x.id, marker);
 
     group.getChildMeshes().forEach((m: AbstractMesh) => {
-      if (m === platform || m === border || m === sign || m.name === 'bay-fin') { m.isPickable = false; return; }
+      if (m === platform || m === border || m === sign || m === fixture || m.name === 'bay-fin') { m.isPickable = false; return; }
       m.metadata = { ...(m.metadata ?? {}), interactId: x.id };
     });
   }

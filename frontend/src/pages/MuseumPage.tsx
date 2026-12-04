@@ -1,3 +1,5 @@
+import { museumSecrets, SECRET_ID } from '../game/museumSecrets';
+import { Modal } from '../ui/Modal';
 import { FragmentWorkshop } from '../minigames/FragmentWorkshop';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hintFor, useCompanion } from '../companion/CompanionContext';
@@ -47,6 +49,7 @@ export function MuseumPage() {
   displaySceneRef.current = displayScene;
   const [focusId, setFocusId] = useState<string | null>(null);
   const [openExhibit, setOpenExhibit] = useState<string | null>(null);
+  const [showSecret, setShowSecret] = useState(false);
   const [showList, setShowList] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [jump, setJump] = useState<{ from: number; to: number } | null>(null);
@@ -139,7 +142,7 @@ export function MuseumPage() {
   const blocked =
     !!cineLines ||
     !!openExhibit ||
-    showList ||
+    showList || showSecret ||
     showHelp ||
     showCarnet ||
     progress.phase === 'arcade' ||
@@ -153,8 +156,8 @@ export function MuseumPage() {
   }, [blocked, progress.phase, cineLines]);
 
   useEffect(() => {
-    worldRef.current?.setOverlayOpen(!!openExhibit || showList || showHelp || showCarnet || progress.phase === 'exam' || progress.phase === 'arcade');
-  }, [openExhibit,showList,showHelp,showCarnet,progress.phase,lite]);
+    worldRef.current?.setOverlayOpen(!!openExhibit || showList || showSecret || showHelp || showCarnet || progress.phase === 'exam' || progress.phase === 'arcade');
+  }, [openExhibit,showList,showSecret,showHelp,showCarnet,progress.phase,lite]);
 
   /* ---------------------------------------------------------- time jumps */
   useEffect(() => {
@@ -190,6 +193,10 @@ export function MuseumPage() {
     (id: string) => {
       if (progress.phase !== 'explore') return;
       setShowList(false);
+      if (id === SECRET_ID) {
+        setShowSecret(true);
+        return;
+      }
       if (id === ARCADE_ID) {
         if (era.puzzle !== 'breakout') return;
         if (hasRoomComponent(progress)) companion.say('hint', { hint: `Tu as déjà gagné la ${era.component.name}. Va passer le contrôle de sortie à la station de réparation !` });
@@ -294,7 +301,7 @@ export function MuseumPage() {
           ? "Jouer à la borne d'arcade"
           : 'Borne hors service — explore le musée'
         : focusId
-          ? `Examiner : ${findExhibit(focusId)?.title ?? ''}`
+          ? focusId === SECRET_ID ? "Ouvrir l’archive" : `Examiner : ${findExhibit(focusId)?.title ?? ''}`
           : null;
   const exhibit = openExhibit ? findExhibit(openExhibit) : undefined;
   const sceneEra = ERAS.find((e) => e.id === displayScene);
@@ -360,6 +367,9 @@ export function MuseumPage() {
           onClose={() => setShowList(false)}
         />
       )}
+      {showSecret && <Modal title={museumSecrets[era.id].title} kicker="Archive de Tiko" accent={museumSecrets[era.id].color} onClose={() => setShowSecret(false)}>
+        <p className="secret-note">{museumSecrets[era.id].note}</p>
+      </Modal>}
       {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
       {showCarnet && <CarnetDialog progress={progress} onClose={() => setShowCarnet(false)} />}
       {tutoActive && !blocked && <Tutorial done={tutoDone} onSkip={() => dispatch({ type: 'TUTORIAL_DONE' })} />}
@@ -405,7 +415,7 @@ export function MuseumPage() {
         <section className="end-screen" aria-labelledby="end-title">
           <p className="end-screen__kicker">Mission accomplie</p>
           <h2 id="end-title">De retour en 2046</h2>
-          <p className="end-screen__quote">« Pour revenir vers le futur, il faut d'abord comprendre comment on y est arrivé. »</p>
+          <p className="end-screen__quote">« Quelqu’un, en 2006, avait rangé son téléphone dans une vitrine. Quarante ans plus tard, il nous a ramenés chez nous. »</p>
           <dl className="end-screen__stats">
             <div>
               <dt>Composants</dt>
