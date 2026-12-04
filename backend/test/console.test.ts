@@ -245,6 +245,17 @@ describe('Chronoscope console', () => {
     });
     await until(() => toasts().some((t) => t.includes('New incident · backend.db')));
   });
+
+  it('leaves out the blocks an incident does not have, without stray text', async () => {
+    press('1');
+    await until(() => $$('#list-body .incident').some((b) => b.textContent?.includes('Slow request')));
+    $$('#list-body .incident').find((b) => b.textContent?.includes('Slow request'))!.click();
+    await until(() => text('#detail-title').includes('Slow request'));
+    // No breadcrumbs and no stack for a slow request: those blocks are skipped, not printed as "null".
+    expect(text('#detail')).not.toContain('Stack trace');
+    const strayText = [...$('#detail').childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+    expect(strayText.map((node) => node.textContent)).toEqual([]);
+  });
 });
 
 /** The shell's contract with the views (#20 parts 7 to 9), driven by a stand-in view. */
