@@ -36,6 +36,8 @@ jobs:
         service: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags + historique pour calculer la version
       - name: Detect project
         id: detect
         run: |
@@ -49,9 +51,13 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Read VERSION
+      # Même règle que release.yml : la version que ce commit va recevoir, sinon le dernier tag.
+      - name: Release version
         id: version
-        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+        run: |
+          v=$(infra/scripts/next-version.sh HEAD)
+          if [ -z "$v" ]; then v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//'); fi
+          echo "version=${v:-0.0.0}" >> "$GITHUB_OUTPUT"
       - name: Build & push
         if: steps.detect.outputs.present == 'true'
         uses: docker/build-push-action@v6
