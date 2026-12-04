@@ -4,7 +4,7 @@
  * through the relative /api prefix — never to Anthropic, never with a key.
  */
 import type { EraId } from '../game/types';
-import { apiBase, postJson } from './api';
+import { apiBase, getJson, postJson } from './api';
 import { errorContext, logger } from './logger';
 import { SESSION_HEADER, sessionId } from './session';
 
@@ -84,5 +84,42 @@ export async function sendFeedback(id: string, rating: FeedbackRating): Promise<
   } catch (err) {
     logger.warn('frontend.ai', 'Could not send answer feedback', { ...errorContext(err), rating });
     return false;
+  }
+}
+
+/** `GET /ai/meta`: what the server really runs (the page must not guess it). */
+export interface CopiloteMeta {
+  engine: string;
+  aiEnabled: boolean;
+  dataSent: string;
+  callsPerAction: number;
+  knownLimits: string[];
+}
+
+/** `GET /ai/stats`: AI calls per player action and 👍/👎, measured by the server. */
+export interface AiStats {
+  actions: number;
+  aiCalls: number;
+  callsPerAction: number;
+  bySource: Record<AnswerSource, number>;
+  feedback: Record<FeedbackRating, number>;
+}
+
+export const fetchCopiloteMeta = () => getJson<CopiloteMeta>('/ai/meta');
+export const fetchAiStats = () => getJson<AiStats>('/ai/stats');
+
+/** Readable name of a server engine id (`family:model`). */
+export function engineLabel(engine: string): string {
+  const family = engine.split(':')[0];
+  const model = engine.slice(family.length + 1);
+  switch (family) {
+    case 'anthropic':
+      return `Claude (Anthropic), modèle ${model}`;
+    case 'foundry':
+      return `${model} (Microsoft Foundry, Azure)`;
+    case 'ollama':
+      return `${model} (Ollama, hébergé par nous)`;
+    default:
+      return 'aucun modèle : le cerveau scripté de Tiko répond (mode dégradé)';
   }
 }

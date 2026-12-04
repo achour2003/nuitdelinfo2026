@@ -26,6 +26,18 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = 8000)
   }
 }
 
+export async function getJson<T>(path: string, timeoutMs = 4000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${apiBase()}${path}`, { headers: { [SESSION_HEADER]: sessionId() }, signal: controller.signal });
+    if (!res.ok) throw new Error(`GET ${path} -> HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let progressFailureLogged = false;
 export async function saveProgressRemote(progress: unknown): Promise<void> {
   try {
