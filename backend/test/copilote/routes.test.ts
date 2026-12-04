@@ -51,7 +51,7 @@ describe('POST /ai/ask on the backend app (degraded mode)', () => {
 describe('POST /ai/feedback and GET /ai/stats', () => {
   let app: FastifyInstance;
   beforeAll(async () => {
-    ({ app } = await buildApp({ config, copilote: { engine: scriptedEngine, log } }));
+    ({ app } = await buildApp({ db: await Database.open(':memory:'), config, copilote: { engine: scriptedEngine, log } }));
   });
   afterAll(() => app.close());
 
