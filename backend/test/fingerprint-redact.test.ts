@@ -23,6 +23,19 @@ describe('topFrame', () => {
   it('returns undefined without a usable stack', () => {
     expect(topFrame(undefined)).toBeUndefined();
     expect(topFrame('just a message')).toBeUndefined();
+    expect(topFrame('user@example')).toBeUndefined();
+    expect(topFrame('two words@file.js:1')).toBeUndefined();
+    // Frames without a function name or without a line number are still read.
+    expect(topFrame('Error\n    at /srv/app/backend/src/server.ts:3:7')).toBe('at src/server.ts');
+    expect(topFrame('Error\n    at main (/srv/app/backend/src/server.ts)')).toBe('at main (src/server.ts)');
+    expect(topFrame('@http://localhost:5173/src/main.tsx:8:1')).toBe('@src/main.tsx');
+  });
+
+  it('stays fast on hostile stacks sent by a client', () => {
+    const hostile = ['@'.repeat(50_000), `at a (${'a (a'.repeat(20_000)}`, `at x (${'?'.repeat(50_000)})`, `at ${':1'.repeat(30_000)}`];
+    const start = performance.now();
+    for (const stack of hostile) topFrame(stack);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
 
@@ -96,5 +109,14 @@ describe('redaction', () => {
     expect(typeof result.fn).toBe('string');
     expect(JSON.stringify(result.deep)).toContain('[too deep]');
     expect(redactText('x'.repeat(5000))).toHaveLength(4001);
+  });
+
+  it('keeps a "__proto__" key as plain data without touching any prototype', () => {
+    const hostile = JSON.parse('{"__proto__": {"polluted": true, "token": "t0k"}, "note": "ok"}') as unknown;
+    const result = redactValue(hostile) as Record<string, unknown>;
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(Object.hasOwn(result, '__proto__')).toBe(true);
+    expect(JSON.stringify(result)).toContain('"__proto__":{"polluted":true,"token":"[redacted]"}');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
