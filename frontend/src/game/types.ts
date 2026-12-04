@@ -34,7 +34,7 @@ export interface Innovation {
   year: string;
   summary: string;
   impact: string;
-  /** true for imagined futures (2026+): shown with a "speculative" badge. */
+  /** true for 2026+ inventions, told from 2046 and grounded in a real research milestone (see `impact`). */
   speculative: boolean;
   model: ModelKind;
   keywords: string[];

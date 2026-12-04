@@ -84,7 +84,6 @@ export function HomePage() {
                 <div className="room-card__body">
                   <p className="room-card__kicker">
                     {e.years}
-                    {e.startYear >= 2026 && <span className="tag tag--spec">Futur imaginé</span>}
                   </p>
                   <h3>{e.name}</h3>
                   <details className="room-catalog">
