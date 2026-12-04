@@ -32,6 +32,11 @@
 	@metrics path /api/metrics /api/metrics/*
 	respond @metrics 404
 
+	# Défi D : /admin/logs (l'URL du sujet) ouvre Chronoscope, la console servie par le backend
+	# sous /api/admin/. Redirection plutôt que proxy : la console appelle l'API sous le même préfixe.
+	@admin path /admin /admin/*
+	redir @admin /api{uri} 302
+
 	# API : /api/ai/ask → backend:3000/ai/ask
 	handle_path /api/* {
 		reverse_proxy backend:3000 {
