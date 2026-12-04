@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { ServerResponse } from 'node:http';
 import {
   LOG_LEVELS,
   type ClientLogBatch,
@@ -7,8 +8,9 @@ import {
 } from '../../../shared/types';
 import { adminGuard, clientKey, sessionIdOf, type AdminAccess } from '../http/correlation';
 import type { Logger } from '../logging/logger';
-import type { LogService } from '../logging/logService';
+import type { LogService, RecordedEvent } from '../logging/logService';
 import { RateLimiter } from '../logging/rateLimiter';
+import { computeStats } from '../logging/stats';
 
 /**
  * The browser may only report frontend errors: it cannot forge backend.* entries.
@@ -17,6 +19,7 @@ import { RateLimiter } from '../logging/rateLimiter';
 const CLIENT_COMPONENT = '^frontend(\\.[a-z0-9-]{1,30})?$';
 const ANY_COMPONENT = '^(frontend(\\.[a-z0-9-]{1,30})?|backend\\.[a-z]{1,30})$';
 const MAX_BATCH = 25;
+const HEARTBEAT_MS = 15_000;
 const sessionId = { type: 'string', pattern: '^[A-Za-z0-9_-]{6,64}$' } as const;
 
 const clientEntry = {
@@ -68,6 +71,7 @@ export async function logRoutes(app: FastifyInstance, options: LogRoutesOptions)
   const perMinute = options.clientLogsPerMinute ?? 120;
   const limiter = new RateLimiter(perMinute, perMinute / 60);
   const floodWarnings = new RateLimiter(1, 1 / 60);
+  const streams = new Set<ServerResponse>();
 
   // navigator.sendBeacon posts text/plain (no CORS preflight possible): accept JSON in it.
   app.addContentTypeParser('text/plain', { parseAs: 'string' }, (_request, body, done) => {
@@ -141,9 +145,55 @@ export async function logRoutes(app: FastifyInstance, options: LogRoutesOptions)
     async (request) => service.logs.query(request.query, service.now()),
   );
 
+  app.get<{ Querystring: { hours?: number } }>(
+    '/logs/stats',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: { hours: { type: 'integer', minimum: 1, maximum: 24 * 30 }, token: { type: 'string' } },
+        },
+      },
+      preHandler: admin,
+    },
+    async (request) => computeStats(service, request.query.hours ?? 24 * 7),
+  );
+
   app.get<{ Params: { sessionId: string } }>(
     '/logs/trace/:sessionId',
     { schema: { params: { type: 'object', properties: { sessionId } } }, preHandler: admin },
     async (request) => service.logs.trace(request.params.sessionId),
   );
+
+  /** Server-Sent Events: every new entry, live. */
+  app.get('/logs/stream', { preHandler: admin }, (request, reply) => {
+    reply.hijack();
+    const response = reply.raw;
+    response.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    });
+    response.write(`retry: 3000\nevent: hello\ndata: ${JSON.stringify({ at: service.now().toISOString() })}\n\n`);
+
+    const send = ({ entry, issue }: RecordedEvent) => {
+      response.write(`event: entry\ndata: ${JSON.stringify({ entry, issue })}\n\n`);
+    };
+    const unsubscribe = service.subscribe(send);
+    const heartbeat = setInterval(() => response.write(': ping\n\n'), HEARTBEAT_MS);
+    heartbeat.unref();
+    streams.add(response);
+
+    request.raw.on('close', () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+      streams.delete(response);
+    });
+  });
+
+  // Open streams never go idle: end them so the server can shut down.
+  app.addHook('preClose', async () => {
+    for (const response of streams) response.end();
+  });
 }

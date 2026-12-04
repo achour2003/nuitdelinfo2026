@@ -18,6 +18,8 @@ export interface Config {
   clientLogsPerMinute: number;
   /** Logs older than this are deleted. */
   retentionDays: number;
+  /** GET /debug/error, to trigger a real backend error during the défi D demo. */
+  enableDebugRoutes: boolean;
 }
 
 const LOG_LEVELS = new Set(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
@@ -46,5 +48,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     slowRequestMs: positiveInt(env.SLOW_REQUEST_MS, 1500),
     clientLogsPerMinute: positiveInt(env.CLIENT_LOGS_PER_MINUTE, 120),
     retentionDays: positiveInt(env.LOG_RETENTION_DAYS, 30),
+    enableDebugRoutes: env.ENABLE_DEBUG_ROUTES === 'true',
   };
 }
