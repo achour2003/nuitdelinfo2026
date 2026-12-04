@@ -65,6 +65,7 @@ export function HomePage() {
             <a href="#tiko" onClick={(e) => scrollTo(e, 'tiko')}>
               Tiko
             </a>
+            <a href="/presentation/">Présentation</a>
             <a href="#/museum" className="home-nav__cta">
               <Icon name="gamepad" size={18} /> Essayer le jeu
             </a>
