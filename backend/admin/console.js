@@ -3,6 +3,11 @@
 // the DOM is only ever built with createElement and text nodes, never parsed from strings.
 
 const TOKEN_KEY = 'chronoscope.token';
+/**
+ * Where the API lives, from where the console is served: '' at /admin/,
+ * '/api' at /api/admin/ behind the reverse proxy (which strips /api before the backend).
+ */
+const BASE = location.pathname.replace(/\/admin(\/.*)?$/, '');
 const LOCALE = 'en-GB';
 
 const state = {
@@ -111,7 +116,7 @@ async function api(path, init = {}) {
     ...(init.body ? { 'content-type': 'application/json' } : {}),
     ...(token ? { 'x-admin-token': token } : {}),
   };
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(`${BASE}${path}`, { ...init, headers });
   if (response.status === 401) {
     await askToken();
     return api(path, init);
@@ -650,7 +655,8 @@ async function setStatus(status) {
 
 async function copyTicket() {
   if (!state.detail) return;
-  const text = await api(`/issues/${state.detail.fingerprint}/report`);
+  const consoleUrl = `${location.origin}${location.pathname}`;
+  const text = await api(`/issues/${state.detail.fingerprint}/report?${query({ consoleUrl })}`);
   try {
     await navigator.clipboard.writeText(text);
     toast('Ticket copied', 'Paste it in the team chat or an issue.', 'ok');
@@ -926,7 +932,7 @@ function setLiveState(online) {
 function connectStream() {
   stream?.close();
   const token = sessionStorage.getItem(TOKEN_KEY);
-  stream = new EventSource(`/logs/stream${token ? `?${query({ token })}` : ''}`);
+  stream = new EventSource(`${BASE}/logs/stream${token ? `?${query({ token })}` : ''}`);
   stream.addEventListener('hello', () => setLiveState(true));
   stream.addEventListener('entry', (event) => onEntry(JSON.parse(event.data)));
   stream.onerror = () => setLiveState(false);

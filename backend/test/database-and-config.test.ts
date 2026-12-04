@@ -59,9 +59,9 @@ describe('Database', () => {
 describe('loadConfig', () => {
   it('has working defaults', () => {
     expect(loadConfig({})).toEqual({
-      port: 3001,
+      port: 3000,
       host: '0.0.0.0',
-      dbPath: './data/museum.sqlite',
+      dbPath: './data/museum.db',
       corsOrigins: ['http://localhost:5173'],
       enableDebugRoutes: false,
       adminToken: undefined,
@@ -87,6 +87,6 @@ describe('loadConfig', () => {
   });
 
   it('ignores an invalid port', () => {
-    expect(loadConfig({ PORT: 'abc' }).port).toBe(3001);
+    expect(loadConfig({ PORT: 'abc' }).port).toBe(3000);
   });
 });

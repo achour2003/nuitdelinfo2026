@@ -5,6 +5,7 @@ import type { Config } from './config';
 import { Database, DbError } from './db/database';
 import { RefereeService } from './game/refereeService';
 import { generateRequestId, sessionIdOf } from './http/correlation';
+import { mirrorToStdout, registerMetrics, stdoutLogger } from './http/ops';
 import { describeError, Logger } from './logging/logger';
 import { LogService } from './logging/logService';
 import { adminRoutes } from './routes/admin';
@@ -19,7 +20,7 @@ export type AppConfig = Pick<Config, 'corsOrigins' | 'enableDebugRoutes' | 'admi
 export interface AppDeps {
   db: Database;
   config: AppConfig;
-  /** Fastify's own request logging (pino). Off in tests. */
+  /** JSON logs on stdout (pino): requests, plus every stored entry. Off in tests. */
   httpLog?: boolean;
   now?: () => Date;
 }
@@ -37,7 +38,9 @@ const NOT_TIMED = new Set(['/logs/stream']);
 export async function buildApp({ db, config, httpLog = false, now }: AppDeps): Promise<App> {
   const service = new LogService(db, now);
   const logger = new Logger(service);
-  const app = Fastify({ logger: httpLog, genReqId: generateRequestId, trustProxy: true });
+  const app = Fastify({ logger: httpLog ? stdoutLogger() : false, genReqId: generateRequestId, trustProxy: true });
+  if (httpLog) mirrorToStdout(app, service);
+  registerMetrics(app, service);
   const slowMs = config.slowRequestMs ?? 1500;
 
   await app.register(cors, {

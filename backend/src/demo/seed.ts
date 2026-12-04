@@ -92,7 +92,7 @@ export function seedDemo(service: LogService, now: Date = service.now()): SeedSu
       });
     }
   }
-  for (let d = 6; d >= 0; d--) log(nowMs - d * DAY - 9 * HOUR, { level: 'info', component: 'backend.http', message: 'Server started', context: { port: 3001 } });
+  for (let d = 6; d >= 0; d--) log(nowMs - d * DAY - 9 * HOUR, { level: 'info', component: 'backend.http', message: 'Server started', context: { port: 3000 } });
 
   // --- 5 days ago: the AI provider throttled us (acknowledged, fallbacks worked) ---
   const throttle = nowMs - 5 * DAY + 2 * HOUR;

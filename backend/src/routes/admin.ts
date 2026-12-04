@@ -1,8 +1,14 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 
-/** The Chronoscope console: static files, no build step. Data comes from the admin API. */
-const ADMIN_DIR = new URL('../../admin/', import.meta.url);
+/**
+ * The Chronoscope console: static files, no build step. Data comes from the admin API.
+ * Found next to the bundle in production (dist/admin), or in backend/admin when run from src.
+ */
+const ADMIN_DIR = [new URL('./admin/', import.meta.url), new URL('../../admin/', import.meta.url)].find((dir) =>
+  existsSync(new URL('index.html', dir)),
+) ?? new URL('../../admin/', import.meta.url);
 
 const FILES: Record<string, string> = {
   'index.html': 'text/html; charset=utf-8',
@@ -24,7 +30,8 @@ export async function adminRoutes(app: FastifyInstance) {
     return readFile(new URL(file, ADMIN_DIR));
   }
 
-  app.get('/admin', async (_request, reply) => reply.redirect('/admin/'));
+  // Relative, so it also works behind the reverse proxy's /api prefix.
+  app.get('/admin', async (_request, reply) => reply.redirect('admin/'));
 
   // `/admin/logs` is the path named in docs/defis.md; it opens the same console.
   for (const path of ['/admin/', '/admin/logs']) {

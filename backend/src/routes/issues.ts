@@ -88,14 +88,32 @@ export async function issueRoutes(app: FastifyInstance, { service, logger, admin
     },
   );
 
-  app.get<{ Params: { fingerprint: string } }>(
+  app.get<{ Params: { fingerprint: string }; Querystring: { consoleUrl?: string } }>(
     '/issues/:fingerprint/report',
-    { schema: { params: fingerprintParams } },
+    {
+      schema: {
+        params: fingerprintParams,
+        querystring: { type: 'object', properties: { consoleUrl: { type: 'string', maxLength: 300 }, token: { type: 'string' } } },
+      },
+    },
     async (request, reply) => {
       const detail = service.issues.detail(request.params.fingerprint, service.now());
       if (!detail) return reply.status(404).send({ error: 'Unknown issue' });
-      const consoleUrl = `${request.protocol}://${request.host}/admin/`;
+      // Behind the proxy only the browser knows the public address (/api prefix included): it may tell us.
+      const consoleUrl = consoleLink(request.query.consoleUrl) ?? `${request.protocol}://${request.host}/admin/`;
       return reply.type('text/markdown; charset=utf-8').send(issueReport(detail, consoleUrl));
     },
   );
+}
+
+/** A console address the browser sent, kept only if it really is an http(s) link to a Chronoscope page. */
+export function consoleLink(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    const isConsole = /\/admin\/(logs)?$/.test(url.pathname);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && isConsole ? `${url.origin}${url.pathname}` : undefined;
+  } catch {
+    return undefined;
+  }
 }

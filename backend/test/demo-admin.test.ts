@@ -82,7 +82,7 @@ describe('Chronoscope console files', () => {
     expect(page.body).toContain('Chronoscope');
 
     expect((await app.inject({ method: 'GET', url: '/admin/logs' })).body).toContain('Chronoscope');
-    expect((await app.inject({ method: 'GET', url: '/admin' })).headers.location).toBe('/admin/');
+    expect((await app.inject({ method: 'GET', url: '/admin' })).headers.location).toBe('admin/');
     expect((await app.inject({ method: 'GET', url: '/admin/console.js' })).headers['content-type']).toContain('javascript');
     expect((await app.inject({ method: 'GET', url: '/admin/console.css' })).headers['content-type']).toContain('css');
     expect((await app.inject({ method: 'GET', url: '/admin/..%2Fsrc%2Fserver.ts' })).statusCode).toBe(404);

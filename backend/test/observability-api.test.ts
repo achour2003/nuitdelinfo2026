@@ -149,6 +149,15 @@ describe('admin API', () => {
     expect(report.body).toContain('Enabled 2.5D fallback');
     expect(report.body).toContain('/admin/#issue=');
     expect((await app.inject({ method: 'GET', url: '/issues/0123456789ab/report' })).statusCode).toBe(404);
+
+    // Behind the proxy the console passes its public address, /api prefix included.
+    const behindProxy = encodeURIComponent('https://museum.example.org/api/admin/');
+    const proxied = await app.inject({ method: 'GET', url: `/issues/${issue.fingerprint}/report?consoleUrl=${behindProxy}` });
+    expect(proxied.body).toContain('(https://museum.example.org/api/admin/#issue=');
+    for (const bad of ['javascript:alert(1)//admin/', 'https://evil.example/phish', 'not a url']) {
+      const res = await app.inject({ method: 'GET', url: `/issues/${issue.fingerprint}/report?consoleUrl=${encodeURIComponent(bad)}` });
+      expect(res.body).not.toContain(bad);
+    }
   });
 
   it('serves stats and session traces', async () => {
@@ -182,6 +191,7 @@ describe('live stream', () => {
     await start();
     await app.listen({ port: 0, host: '127.0.0.1' });
     const { port } = app.server.address() as AddressInfo;
+    const before = service.subscriberCount; // metrics also listen to the pipeline
 
     const received = await new Promise<string>((resolve, reject) => {
       const request = get(`http://127.0.0.1:${port}/logs/stream`, (res) => {
@@ -190,7 +200,7 @@ describe('live stream', () => {
         res.on('data', (chunk) => {
           buffer += chunk;
           if (buffer.includes('event: hello')) {
-            if (service.subscriberCount === 1 && !buffer.includes('event: entry')) {
+            if (service.subscriberCount === before + 1 && !buffer.includes('event: entry')) {
               service.record({ level: 'error', component: 'backend.ai', message: 'live one' });
             }
           }
@@ -205,7 +215,7 @@ describe('live stream', () => {
     expect(received).toContain('"message":"live one"');
     expect(received).toContain('"isNew":true');
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(service.subscriberCount).toBe(0);
+    expect(service.subscriberCount).toBe(before);
   });
 
   it('ends open streams on shutdown', async () => {

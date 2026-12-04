@@ -22,9 +22,9 @@ function positiveInt(value: string | undefined, fallback: number): number {
 /** Reads settings from environment variables, with defaults that work for local dev. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
-    port: positiveInt(env.PORT, 3001),
+    port: positiveInt(env.PORT, 3000),
     host: env.HOST ?? '0.0.0.0',
-    dbPath: env.DB_PATH ?? './data/museum.sqlite',
+    dbPath: env.DB_PATH ?? './data/museum.db',
     corsOrigins: (env.CORS_ORIGIN ?? 'http://localhost:5173')
       .split(',')
       .map((origin) => origin.trim())
