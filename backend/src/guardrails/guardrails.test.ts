@@ -15,6 +15,11 @@ describe("guardOutput", () => {
     expect(guardOutput(long)).toBe("First fact here. Second fact here.");
   });
 
+  it("drops dangling list scaffolding (seen live: '…that year: 1.')", () => {
+    const out = guardOutput("Medicine advanced a lot in 2006. Here are some notable developments: 1. Vaccines.");
+    expect(out).toBe("Medicine advanced a lot in 2006.");
+  });
+
   it("collapses whitespace and leaves short answers intact", () => {
     expect(guardOutput("  hello   world.  ")).toBe("hello world.");
   });

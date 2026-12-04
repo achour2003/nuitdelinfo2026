@@ -1,5 +1,5 @@
 import type { AskIntent, Era } from "../../../shared/ai";
-import type { RetrievedDoc } from "../rag/retriever";
+import { tokenize, type RetrievedDoc } from "../rag/retriever";
 
 /**
  * Guardrails — the safety + anti-hallucination layer, applied around generation.
@@ -70,8 +70,30 @@ export function guardGrounding(
  */
 export function guardOutput(answer: string): string {
   const clean = answer.replace(/\s+/g, " ").trim();
-  const sentences = clean.match(/[^.!?]+[.!?]+/g);
-  let out = sentences ? sentences.slice(0, 2).map((s) => s.trim()).join(" ") : clean;
+  const sentences = (clean.match(/[^.!?]+[.!?]+/g) ?? [clean]).map((s) => s.trim());
+  const kept: string[] = [];
+  for (const s of sentences) {
+    // Stop at list scaffolding the guard would otherwise cut mid-way:
+    // a bare "1." item, or a lead-in ending with "…: 1." / ":".
+    if (/^\d+\.$/.test(s) || /:\s*\d*\.?$/.test(s)) break;
+    kept.push(s);
+    if (kept.length === 2) break;
+  }
+  let out = kept.length ? kept.join(" ") : clean;
   if (out.length > 400) out = out.slice(0, 397) + "…";
   return out;
+}
+
+/**
+ * GROUNDEDNESS check (post-generation anti-hallucination): a model answer must
+ * share at least `min` content words with one of the retrieved facts. If not,
+ * the model wandered off the knowledge DB (e.g. invented a product/date) and
+ * the caller replaces it with the grounded scripted answer.
+ */
+export function isGrounded(answer: string, docs: RetrievedDoc[], min = 2): boolean {
+  const ans = new Set(tokenize(answer));
+  return docs.some((d) => {
+    const overlap = new Set(tokenize(d.text).filter((t) => ans.has(t)));
+    return overlap.size >= min;
+  });
 }

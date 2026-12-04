@@ -16,18 +16,17 @@ export function makeFoundryEngine(url: string, key: string, model: string): AiEn
   return {
     id: `foundry:${model}`,
     async generate(input: GenerateInput): Promise<GenerateResult> {
-      const system = buildGroundedSystem(input.era, input.docs);
+      // This deployment IGNORES the system role (verified live), so the grounding
+      // instructions + retrieved facts travel inside the user turn.
+      const prompt = `${buildGroundedSystem(input.era, input.docs)}\n\nQUESTION: ${input.question}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "api-key": key },
         body: JSON.stringify({
           model,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: input.question },
-          ],
-          temperature: 0.3,
-          max_tokens: 160,
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.2,
+          max_tokens: 120,
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

@@ -2,7 +2,7 @@ import type { AskRequest, AskResponse, CopilotMeta } from "../../../shared/ai";
 import { FALLBACK_UNCERTAINTY } from "./fallbacks";
 import { AI_UNCERTAINTY } from "./prompt";
 import { retrieve } from "../rag/retriever";
-import { guardGrounding, guardInput, guardOutput } from "../guardrails/guardrails";
+import { guardGrounding, guardInput, guardOutput, isGrounded } from "../guardrails/guardrails";
 import { scriptedEngine } from "../engine/scripted";
 import { selectEngine } from "../engine";
 import type { AiEngine } from "../engine/types";
@@ -19,11 +19,12 @@ export type LogFn = (entry: {
 const noopLog: LogFn = () => {};
 
 /**
- * Copilot pipeline (défi A), 100% local:
- *   retrieve (RAG) -> input guard -> grounding guard -> generate -> output guard -> trace
+ * Copilot pipeline (défi A):
+ *   input guard -> retrieve (RAG) -> grounding guard -> route by intent ->
+ *   generate -> output guard -> groundedness check -> trace
  *
- * Default engine is `scripted` (always-available floor). The production backbone
- * is WebLLM in the browser, which runs this SAME retrieve+guard logic client-side.
+ * Engine comes from env (Foundry Phi-4-mini / Ollama / scripted floor). Only
+ * "explain" reaches the model; game-state intents stay deterministic.
  */
 export async function ask(
   req: AskRequest,
@@ -37,7 +38,14 @@ export async function ask(
   const finish = (
     answer: string,
     source: "ai" | "fallback",
-    opts: { usedAI: boolean; calls: number; guard?: string; docs?: { title: string; score: number }[] },
+    opts: {
+      usedAI: boolean;
+      calls: number;
+      guard?: string; // refusal reason (input/grounding guards)
+      flag?: string; // non-refusal guardrail event, e.g. "ungrounded"
+      engineId?: string; // engine that actually generated
+      docs?: { title: string; score: number }[];
+    },
   ): AskResponse => {
     trace({
       id,
@@ -45,9 +53,9 @@ export async function ask(
       era: req.era,
       intent,
       question: req.question,
-      engine: engine.id,
+      engine: opts.engineId ?? engine.id,
       source: opts.guard ? "refused" : source,
-      guard: opts.guard,
+      guard: opts.guard ?? opts.flag,
       retrievedTitles: (opts.docs ?? []).map((d) => d.title),
       topScore: opts.docs?.[0]?.score ?? 0,
       latencyMs: Date.now() - started,
@@ -55,7 +63,9 @@ export async function ask(
     });
     const uncertainty = opts.guard
       ? "I stick to what I can verify about the museum — that's why I held back there."
-      : opts.usedAI
+      : opts.flag === "ungrounded"
+        ? "I checked the AI's answer against my museum facts and gave you the verified version."
+        : opts.usedAI
         ? AI_UNCERTAINTY
         : FALLBACK_UNCERTAINTY;
     return { id, answer, usedAI: opts.usedAI, source, calls: opts.calls, uncertainty };
@@ -78,16 +88,30 @@ export async function ask(
     return finish(gGuard.reply, "fallback", { usedAI: false, calls: 0, guard: gGuard.reason, docs });
   }
 
-  // 4. GENERATE (grounded) + 5. OUTPUT guard
+  // 4. ROUTE: only open "explain" questions go to the model. Diagnose/repair/hint
+  //    are GAME STATE — the deterministic brain owns them (the LLM would invent it).
+  const gen = intent === "explain" ? engine : scriptedEngine;
+  const input = { question: req.question, era: req.era, intent, docs, context: req.context };
+
+  // 5. GENERATE + OUTPUT guard + 6. GROUNDEDNESS check
   try {
-    const res = await engine.generate({ question: req.question, era: req.era, intent, docs, context: req.context });
-    const answer = guardOutput(res.text);
-    const usedAI = engine.id !== "scripted";
-    return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, docs });
+    const res = await gen.generate(input);
+    const usedAI = gen.id !== "scripted";
+    // Cap only MODEL output; authored scripted text is already concise.
+    const answer = usedAI ? guardOutput(res.text) : res.text.trim();
+    if (usedAI && !isGrounded(answer, docs)) {
+      // The model drifted off the knowledge DB -> serve the verified answer.
+      log({ level: "warn", component: "ai", message: "ungrounded model answer replaced", context: { answer } });
+      const safe = await scriptedEngine.generate(input);
+      return finish(safe.text.trim(), "fallback", {
+        usedAI: false, calls: 1, flag: "ungrounded", engineId: gen.id, docs,
+      });
+    }
+    return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, engineId: gen.id, docs });
   } catch (err) {
     log({ level: "warn", component: "ai", message: "generation failed, scripted fallback", context: { error: String(err) } });
-    const res = await scriptedEngine.generate({ question: req.question, era: req.era, intent, docs, context: req.context });
-    return finish(guardOutput(res.text), "fallback", { usedAI: false, calls: 0, docs });
+    const res = await scriptedEngine.generate(input);
+    return finish(res.text.trim(), "fallback", { usedAI: false, calls: 0, engineId: "scripted", docs });
   }
 }
 

@@ -43,7 +43,7 @@ const STOP = new Set([
 
 const isYear = (t: string) => /^\d{4}$/.test(t);
 
-function tokenize(s: string): string[] {
+export function tokenize(s: string): string[] {
   return s
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
