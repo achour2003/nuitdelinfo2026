@@ -192,6 +192,59 @@ describe('Chronoscope console', () => {
     source.emit('entry', { entry: { id: 3, timestamp: new Date().toISOString(), level: 'info', component: 'frontend', message: 'fresh info line' } });
     await until(() => $('#list-body .log-row.fresh')?.textContent?.includes('fresh info line'));
   });
+
+  it('opens an incident: diagnosis, triage, hand-off ticket and session replay', async () => {
+    press('1');
+    await until(() => $$('#list-body .incident').length > 0);
+    press('j');
+    press('j');
+    press('k');
+    expect(document.activeElement?.classList.contains('incident')).toBe(true);
+
+    const webgl = $$('#list-body .incident').find((b) => b.textContent?.includes('WebGL context lost'))!;
+    webgl.click();
+    await until(() => text('#detail-title').includes('WebGL context lost'));
+    expect(text('#detail')).toContain('Amine'); // who to ping
+
+    press('c'); // no clipboard: the ticket opens in a dialog
+    await until(() => $<HTMLDialogElement>('#ticket-dialog').open);
+    expect($<HTMLTextAreaElement>('#ticket-text').value).toContain('http://localhost:3000/admin/#issue=');
+    $<HTMLDialogElement>('#ticket-dialog').close();
+
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
+    press('c');
+    await until(() => toasts().some((t) => t.includes('Ticket copied')));
+
+    press('a');
+    await until(() => toasts().some((t) => t.includes('Marked acknowledged')));
+    press('r');
+    await until(() => toasts().some((t) => t.includes('Marked resolved')));
+    press('r');
+    await until(() => toasts().some((t) => t.includes('Marked open')));
+
+    press('t');
+    await until(() => text('#detail-title') === 'What happened in this session');
+    expect($$('#detail .timeline li').length).toBeGreaterThan(3);
+    $$('#detail button').find((b) => b.textContent === '← Back to incident')!.click();
+    await until(() => text('#detail-title').includes('WebGL'));
+
+    $$('#detail button').find((b) => b.textContent === 'All occurrences')!.click();
+    await until(() => $('#tab-log').getAttribute('aria-selected') === 'true');
+    await until(() => text('#active-filters').startsWith('incident '));
+    press('1');
+    await until(() => $$('#list-body .incident').length > 0);
+
+    const status = $<HTMLSelectElement>('#status-filter');
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
+    await until(() => requests.some((r) => r.startsWith('GET /issues?') && !r.includes('status=')));
+
+    FakeEventSource.last!.emit('entry', {
+      entry: { id: 1, timestamp: new Date().toISOString(), level: 'error', component: 'backend.db', message: 'database is locked', fingerprint: 'abcdefabcdef' },
+      issue: { isNew: true },
+    });
+    await until(() => toasts().some((t) => t.includes('New incident · backend.db')));
+  });
 });
 
 /** The shell's contract with the views (#20 parts 7 to 9), driven by a stand-in view. */
