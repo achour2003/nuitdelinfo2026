@@ -4,6 +4,8 @@
  * so an admin can find it later in `/admin/logs`. If the backend is down, entries
  * are buffered and re-sent with the next successful call.
  */
+import { SESSION_HEADER, sessionId } from './session';
+
 export type LogLevel = 'error' | 'warn' | 'info';
 
 export interface LogEntry {
@@ -25,7 +27,7 @@ function apiBase(): string {
 async function defaultTransport(entry: LogEntry): Promise<void> {
   const res = await fetch(`${apiBase()}/logs`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', [SESSION_HEADER]: sessionId() },
     body: JSON.stringify(entry),
     keepalive: true,
   });

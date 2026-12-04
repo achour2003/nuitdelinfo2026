@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useCompanion } from '../companion/CompanionContext';
 import { Tiko } from '../companion/Tiko';
 import type { Field, Innovation } from '../game/types';
@@ -36,19 +36,10 @@ export function ExhibitPanel({ exhibit, accent, onClose }: { exhibit: Innovation
   const c = useCompanion();
   const reduced = useReducedMotion();
   const typed = useTyped(exhibit.summary, reduced);
-  const [question, setQuestion] = useState('');
-  const askedFrom = useRef<number | null>(null);
-  const answers = askedFrom.current === null ? [] : c.messages.filter((m) => m.id > (askedFrom.current as number));
-
-  const ask = (q: string) => {
-    if (!q.trim()) return;
-    if (askedFrom.current === null) askedFrom.current = c.messages.length ? c.messages[c.messages.length - 1].id : 0;
-    void c.ask(q, exhibit.id, { inline: true });
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    ask(question);
-    setQuestion('');
+  /** Hand the question over to the conversation docked next to Tiko. */
+  const talk = (question?: string) => {
+    onClose();
+    c.openConversation({ exhibitId: exhibit.id, question });
   };
 
   return (
@@ -90,34 +81,17 @@ export function ExhibitPanel({ exhibit, accent, onClose }: { exhibit: Innovation
 
       <section className="ask" aria-label="Questions à Tiko">
         <h3>Pose une question à Tiko</h3>
+        <p className="ask__lead">Tiko est juste à côté de toi : la conversation continue près de lui, devant l’invention.</p>
         <div className="ask__chips">
           {exhibit.suggestions.map((s) => (
-            <button key={s} type="button" className="chip" onClick={() => ask(s)} disabled={c.busy}>
+            <button key={s} type="button" className="chip" onClick={() => talk(s)}>
               {s}
             </button>
           ))}
-        </div>
-        <form className="ask__form" onSubmit={submit}>
-          <label htmlFor="ask-exhibit" className="sr-only">
-            Ta question sur {exhibit.title}
-          </label>
-          <input id="ask-exhibit" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ta question…" maxLength={300} autoComplete="off" />
-          <button type="submit" className="btn btn--primary" disabled={c.busy || !question.trim()}>
-            Demander
+          <button type="button" className="chip chip--talk" onClick={() => talk()}>
+            Discuter avec Tiko <kbd>T</kbd>
           </button>
-        </form>
-        {answers.length > 0 && (
-          <ol className="ask__log" aria-live="polite">
-            {answers.map((m) => (
-              <li key={m.id} className={`chat-msg chat-msg--${m.from}`}>
-                <span className="sr-only">{m.from === 'tiko' ? 'Tiko' : 'Toi'} : </span>
-                {m.text}
-                {m.source && <span className={`badge badge--${m.source}`}>{m.source === 'ai' ? 'IA' : 'scripté'}</span>}
-              </li>
-            ))}
-            {c.busy && <li className="chat-msg chat-msg--tiko chat-msg--busy">Tiko réfléchit…</li>}
-          </ol>
-        )}
+        </div>
       </section>
 
       <div className="exhibit__actions">

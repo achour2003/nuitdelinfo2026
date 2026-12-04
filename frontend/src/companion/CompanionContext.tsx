@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { REQUIRED_DISCOVERIES } from '../game/eras';
+import { ERAS, REQUIRED_DISCOVERIES, findExhibit } from '../game/eras';
 import { useGame } from '../game/GameContext';
 import { discoveredInCurrentEra, nextStep } from '../game/progress';
 import type { Era, Progress } from '../game/types';
-import { askBackend } from '../lib/api';
+import { askCompanion, buildAskRequest, sendFeedback, type AnswerSource, type AskIntent, type ChatTurn, type FeedbackRating } from '../lib/ai';
 import { logger } from '../lib/logger';
 import { fallbackAnswer } from './fallbackBrain';
 import { react, type Mood, type Situation, type Vars } from './reactions';
@@ -14,16 +14,32 @@ export interface ChatMessage {
   from: 'tiko' | 'user';
   text: string;
   mood?: Mood;
-  /** For copilot answers: did it come from the AI or the scripted fallback? */
-  source?: 'ai' | 'fallback';
+  /** Answers only: live model, scripted brain, or a guardrail refusal. */
+  source?: AnswerSource;
+  /** Answers only: the companion's own statement of its limits. */
+  uncertainty?: string;
+  /** Backend interaction id, for 👍/👎 feedback. */
+  answerId?: string;
+  rating?: FeedbackRating;
+  /** What the player was looking at when asking. */
+  about?: string;
+}
+
+export interface AskOptions {
+  intent?: AskIntent;
 }
 
 interface CompanionValue {
   settings: CompanionSettings;
   updateSettings: (patch: Partial<CompanionSettings>) => void;
   say: (situation: Situation, vars?: Vars) => void;
-  /** `inline`: the answer is shown by the caller (e.g. the invention panel), not in the corner bubble. */
-  ask: (question: string, exhibitId?: string, opts?: { inline?: boolean }) => Promise<void>;
+  ask: (question: string, exhibitId?: string, opts?: AskOptions) => Promise<void>;
+  /** 👍 / 👎 on one answer. */
+  rate: (messageId: number, rating: FeedbackRating) => void;
+  /** The conversation dock next to Tiko. */
+  conversationOpen: boolean;
+  openConversation: (opts?: { exhibitId?: string; question?: string }) => void;
+  closeConversation: () => void;
   hint: () => void;
   dismiss: () => void;
   messages: ChatMessage[];
@@ -37,6 +53,23 @@ interface CompanionValue {
 }
 
 const CompanionContext = createContext<CompanionValue | null>(null);
+
+/** Game context sent with a question (≤ 500 chars): room, repairs, what the player looks at. */
+export function contextFor(progress: Progress, era: Era, exhibitId?: string): string {
+  const x = exhibitId ? findExhibit(exhibitId) : undefined;
+  const parts = [
+    `Salle « ${era.name} » (${era.years}).`,
+    `Composants réparés : ${progress.componentsEarned.length}/${ERAS.length}.`,
+    `Inventions examinées ici : ${discoveredInCurrentEra(progress)}/${era.exhibits.length}.`,
+  ];
+  if (x) parts.push(`Le joueur regarde : ${x.title} (${x.year}, ${x.field}${x.speculative ? ', futur imaginé' : ''}).`);
+  return parts.join(' ');
+}
+
+/** Last turns of the conversation, in the backend's vocabulary. */
+export function historyFrom(messages: ChatMessage[]): ChatTurn[] {
+  return messages.slice(-6).map((m) => ({ role: m.from === 'user' ? 'player' : 'companion', text: m.text }));
+}
 
 export function hintFor(progress: Progress, era: Era): string {
   switch (nextStep(progress)) {
@@ -85,16 +118,19 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [aiCalls, setAiCalls] = useState(0);
   const [focusExhibit, setFocusExhibit] = useState<string | undefined>(undefined);
+  const [conversationOpen, setConversationOpen] = useState(false);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   const lastChatterAt = useRef(0);
   const lastActivityAt = useRef(Date.now());
   const lastIdleAt = useRef(0);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
-  const push = useCallback((msg: Omit<ChatMessage, 'id'>, inline = false) => {
+  const push = useCallback((msg: Omit<ChatMessage, 'id'>) => {
     const full = { ...msg, id: nextId++ };
-    setMessages((prev) => [...prev.slice(-29), full]);
-    if (full.from === 'tiko' && !inline) {
+    setMessages((prev) => [...prev.slice(-39), full]);
+    if (full.from === 'tiko') {
       setBubble(full);
       if (settingsRef.current.voice && !settingsRef.current.muted) speak(full.text);
     }
@@ -129,32 +165,57 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   }, [progress, era, push]);
 
   const ask = useCallback(
-    async (question: string, explicitExhibit?: string, opts?: { inline?: boolean }) => {
-      const inline = opts?.inline ?? false;
+    async (question: string, explicitExhibit?: string, opts?: AskOptions) => {
       const exhibitId = explicitExhibit ?? focusExhibit;
       const q = question.trim();
       if (!q) return;
-      push({ from: 'user', text: q });
+      const about = exhibitId ? findExhibit(exhibitId)?.title : undefined;
+      const history = historyFrom(messagesRef.current);
+      push({ from: 'user', text: q, about });
       setBusy(true);
       try {
         if (progress.aiEnabled) {
           try {
-            const res = await askBackend({ question: q, era: era.id, context: exhibitId });
-            setAiCalls((n) => n + (res.calls ?? 1));
-            push({ from: 'tiko', text: res.answer, mood: 'thinking', source: res.usedAI ? 'ai' : 'fallback' }, inline);
+            const res = await askCompanion(
+              buildAskRequest({ question: q, era: era.id, intent: opts?.intent ?? 'explain', context: contextFor(progress, era, exhibitId), history }),
+            );
+            setAiCalls((n) => n + (res.calls ?? 0));
+            push({ from: 'tiko', text: res.answer, mood: res.source === 'refused' ? 'worried' : 'thinking', source: res.source, uncertainty: res.uncertainty, answerId: res.id });
             return;
           } catch {
-            /* logged in askBackend — fall through to degraded mode */
+            /* logged in askCompanion — fall through to degraded mode */
           }
         }
-        push({ from: 'tiko', text: fallbackAnswer(q, era.id, exhibitId), mood: 'thinking', source: 'fallback' }, inline);
+        push({
+          from: 'tiko',
+          text: fallbackAnswer(q, era.id, exhibitId),
+          mood: 'thinking',
+          source: 'fallback',
+          uncertainty: 'Mode dégradé : réponse tirée des fiches du musée, sans IA.',
+        });
       } catch (err) {
         logger.error('frontend.companion', 'Companion failed to answer', { error: String(err) });
       } finally {
         setBusy(false);
       }
     },
-    [progress.aiEnabled, era.id, push, focusExhibit],
+    [progress, era, push, focusExhibit],
+  );
+
+  const rate = useCallback((messageId: number, rating: FeedbackRating) => {
+    const msg = messagesRef.current.find((m) => m.id === messageId);
+    if (!msg || msg.rating) return;
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, rating } : m)));
+    if (msg.answerId) void sendFeedback(msg.answerId, rating);
+  }, []);
+
+  const openConversation = useCallback(
+    (opts?: { exhibitId?: string; question?: string }) => {
+      if (opts) setFocusExhibit(opts.exhibitId);
+      setConversationOpen(true);
+      if (opts?.question) void ask(opts.question, opts.exhibitId);
+    },
+    [ask],
   );
 
   // Track activity for idle / insistent hints.
@@ -196,6 +257,10 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       updateSettings,
       say,
       ask,
+      rate,
+      conversationOpen,
+      openConversation,
+      closeConversation: () => setConversationOpen(false),
       hint,
       dismiss: () => setBubble(null),
       messages,
@@ -206,7 +271,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       focusExhibit,
       setFocusExhibit,
     }),
-    [settings, updateSettings, say, ask, hint, messages, bubble, busy, aiCalls, focusExhibit],
+    [settings, updateSettings, say, ask, rate, conversationOpen, openConversation, hint, messages, bubble, busy, aiCalls, focusExhibit],
   );
 
   return <CompanionContext.Provider value={value}>{children}</CompanionContext.Provider>;

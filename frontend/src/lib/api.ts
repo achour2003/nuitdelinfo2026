@@ -3,6 +3,7 @@
  * never sees an API key (défi A). Every failure is logged (défi D).
  */
 import { errorContext, logger } from './logger';
+import { SESSION_HEADER, sessionId } from './session';
 
 export function apiBase(): string {
   return import.meta.env?.VITE_API_BASE ?? '/api';
@@ -14,7 +15,7 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = 8000)
   try {
     const res = await fetch(`${apiBase()}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', [SESSION_HEADER]: sessionId() },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -22,27 +23,6 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = 8000)
     return (await res.json()) as T;
   } finally {
     clearTimeout(timer);
-  }
-}
-
-export interface AskRequest {
-  question: string;
-  era: string;
-  context?: string;
-}
-
-export interface AskResponse {
-  answer: string;
-  usedAI: boolean;
-  calls: number;
-}
-
-export async function askBackend(req: AskRequest): Promise<AskResponse> {
-  try {
-    return await postJson<AskResponse>('/ai/ask', req, 10000);
-  } catch (err) {
-    logger.warn('frontend.ai', 'AI proxy unreachable, using local fallback', { ...errorContext(err), era: req.era });
-    throw err;
   }
 }
 
