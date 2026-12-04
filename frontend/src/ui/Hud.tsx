@@ -67,6 +67,9 @@ export function Hud({
           <button type="button" className="glass" onClick={onHelp}>
             Commandes <kbd>?</kbd>
           </button>
+          <a href="/presentation/" className="btn glass">
+            Présentation
+          </a>
           <a href="#/" className="btn glass">
             Accueil
           </a>
