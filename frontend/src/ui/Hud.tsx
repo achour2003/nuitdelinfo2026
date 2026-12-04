@@ -10,6 +10,7 @@ export function Hud({
   onCarnet,
   onList,
   onHelp,
+  onTalk,
 }: {
   era: Era;
   progress: Progress;
@@ -18,6 +19,7 @@ export function Hud({
   onCarnet: () => void;
   onList: () => void;
   onHelp: () => void;
+  onTalk: () => void;
 }) {
   const pct = Math.min(100, (discoveredHere / era.exhibits.length) * 100);
   return (
@@ -58,6 +60,9 @@ export function Hud({
           </button>
           <button type="button" className="glass" onClick={onCarnet}>
             <Icon name="book" size={16} /> Carnet <kbd>C</kbd>
+          </button>
+          <button type="button" className="glass hud__talk" onClick={onTalk}>
+            Parler à Tiko <kbd>T</kbd>
           </button>
           <button type="button" className="glass" onClick={onHelp}>
             Commandes <kbd>?</kbd>
