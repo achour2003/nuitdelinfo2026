@@ -23,11 +23,11 @@ export interface CineLine {
 }
 
 export const INTRO: CineLine[] = [
-  { speaker: 'Narration', text: '2046. Une maison connectée, quelque part en France.', ms: 4800, cue: 'establish' },
-  { speaker: 'Narration', text: 'Dans tes mains : le tout premier prototype portable de manipulation du temps.', ms: 4200, cue: 'closeup' },
+  { speaker: 'Narration', text: '2046. Derrière la verrière, la ville s’allume. Au labo, une seule veilleuse clignote encore.', ms: 4800, cue: 'establish' },
+  { speaker: 'Narration', text: 'Sous ton pouce, le cristal du prototype bat comme une seconde horloge.', ms: 4200, cue: 'closeup' },
   { speaker: 'Tiko', text: 'Calibration à 99 %… Attends, je viens voir de plus près !', ms: 3600, cue: 'approach' },
   { speaker: 'Système', text: 'ERREUR CRITIQUE — boucle temporelle instable — destination inconnue.', ms: 3400, cue: 'malfunction', fx: 'glitch' },
-  { speaker: 'Narration', text: 'Un éclair. Des milliers d\'éclats de lumière.', ms: 2600, cue: 'teleport', fx: 'flash' },
+  { speaker: 'Narration', text: 'Un éclair. La verrière disparaît. L’horloge tourne à rebours.', ms: 2600, cue: 'teleport', fx: 'flash' },
   { speaker: 'Narration', text: '2006. Même pièce. Autre monde.', ms: 5600, cue: 'arrive' },
   {
     speaker: 'Tiko',
