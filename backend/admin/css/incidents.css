@@ -1,0 +1,38 @@
+/* Chronoscope incidents: diagnosis placard, sparkline, stack, triage. */
+
+.spark { display: inline-flex; align-items: flex-end; gap: 1px; height: 16px; width: 72px; }
+.spark i { flex: 1; background: var(--faint); border-radius: 1px 1px 0 0; min-height: 1px; opacity: 0.8; }
+.spark i.hot { background: var(--error); opacity: 1; }
+.spark.large { height: 44px; width: 100%; gap: 2px; }
+
+/* The diagnosis: a museum placard */
+.placard {
+  border: 1px solid rgba(214, 166, 92, 0.45); border-radius: 10px; padding: 16px 18px;
+  background: linear-gradient(180deg, rgba(214, 166, 92, 0.10), rgba(214, 166, 92, 0.03));
+  display: grid; gap: 10px; position: relative;
+}
+.placard .placard-title { display: flex; align-items: center; gap: 10px; }
+.placard h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--brass-hi); font-family: var(--sans); }
+.placard .confidence { margin-left: auto; font-size: 11px; color: var(--muted); }
+.placard .cause { font-family: var(--serif); font-size: 17px; line-height: 1.4; }
+.placard .next { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+.placard .next dt { color: var(--muted); }
+.placard .next dd { margin: 0; }
+.placard.low { border-color: var(--line); background: var(--ink-3); }
+.placard.low h3 { color: var(--muted); }
+
+pre.code {
+  margin: 0; background: #0b0e13; border: 1px solid var(--line-soft); border-radius: 8px;
+  padding: 12px 14px; overflow: auto; max-height: 280px; font-size: 12px; line-height: 1.55; color: #d9d2c3;
+}
+pre.code .own { color: var(--brass-hi); }
+pre.code .dim { color: var(--faint); }
+
+.occurrences { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.occurrences li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--ink-3); }
+.occurrences .when { font-family: var(--mono); color: var(--muted); }
+
+.note-form { display: flex; gap: 8px; }
+.note-form textarea {
+  flex: 1; background: var(--ink-3); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 40px;
+}
