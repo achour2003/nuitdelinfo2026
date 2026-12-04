@@ -9,7 +9,7 @@ export default defineConfig({
       // LCOV is what SonarCloud reads (défi E).
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
-      include: ['src/**/*.ts', '**/shared/*.ts'],
+      include: ['src/**/*.ts', '**/shared/*.ts', 'admin/**/*.js'],
       allowExternal: true,
       // Entry point only wires things together; covered by the app tests.
       exclude: ['src/server.ts', 'src/demo/seed-cli.ts'],
