@@ -31,11 +31,11 @@ Keep each box honest — a half-working box scores zero.
 - [ ] Score/result **persists** to backend (ties into game progress).
 
 ## D — Un café, deux sucres  (owner: Abdelhamid)
-- [ ] Errors recorded at **multiple levels**: frontend runtime, backend handler, DB/query, and external/AI API.
-- [ ] Each log has **timestamp, component, level, useful diagnostic message, context**.
-- [ ] **Browsable `/admin/logs`**: filter by last N days / component / level; readable at a glance.
-- [ ] Demo script: trigger an error live → find it in `/admin/logs` in under a minute.
-- [ ] Frontend errors are **shipped to the backend** (not just console).
+- [x] Errors recorded at **multiple levels**: frontend runtime, backend handler, DB/query, and external/AI API.
+- [x] Each log has **timestamp, component, level, useful diagnostic message, context**.
+- [x] **Browsable `/admin/logs`**: filter by last N days / component / level; readable at a glance.
+- [x] Demo script: trigger an error live → find it in `/admin/logs` in under a minute.
+- [x] Frontend errors are **shipped to the backend** (not just console).
 - [ ] Bonus (infra, Achour): every container's logs — incl. crashes, Caddy, nginx — are searchable in
       Grafana « Café — erreurs des derniers jours » (Loki, 7-day retention); admin procedure in `docs/runbook.md`.
 
