@@ -326,7 +326,7 @@ export const ERAS: Era[] = [
           "Point de départ réel : en 2021, l'usine Orca de Climeworks, en Islande, captait environ 4 000 tonnes de CO₂ par an. C'est minuscule face à nos émissions : les réduire reste la priorité.",
         speculative: true,
         model: 'capture',
-        keywords: ['capture', 'co2', 'carbone', 'air', 'dac', 'climeworks', 'basalte'],
+        keywords: ['capture', 'co2', 'carbone', 'air', 'dac', 'climeworks', 'basalte', 'orca', 'islande', 'carbfix', 'ventilateur'],
         clue: 'Le filtre du prototype est encrassé. Mieux vaut éviter de le salir que de le nettoyer après coup.',
         suggestions: ['Comment aspire-t-on le CO₂ de l’air ?', 'Que devient le CO₂ capturé ?'],
         question: {
@@ -372,7 +372,7 @@ export const ERAS: Era[] = [
           'Point de départ réel : au milieu des années 2020, Toyota, Samsung SDI et QuantumScape testaient des cellules solides et visaient une production vers 2027-2028.',
         speculative: true,
         model: 'battery',
-        keywords: ['batterie', 'solide', 'stockage', 'électrolyte', 'electrolyte', 'lithium', 'dendrite'],
+        keywords: ['batterie', 'solide', 'stockage', 'électrolyte', 'electrolyte', 'lithium', 'dendrite', 'céramique', 'ceramique', 'toyota', 'quantumscape', 'samsung', 'anode'],
         clue: "Remplace le liquide de la cellule par un électrolyte solide : plus d'énergie, moins de risque d'incendie.",
         suggestions: ["Qu'est-ce qui change avec une batterie solide ?", "C'est quoi une dendrite ?"],
         question: {
@@ -412,7 +412,7 @@ export const ERAS: Era[] = [
           "Point de départ réel : en 2022, le laboratoire américain NIF a obtenu pour la première fois plus d'énergie de fusion que l'énergie apportée par ses lasers. Le réacteur ITER est en construction en France, à Cadarache.",
         speculative: true,
         model: 'torus',
-        keywords: ['fusion', 'iter', 'tokamak', 'plasma', 'nucléaire', 'nucleaire', 'hydrogène', 'hydrogene'],
+        keywords: ['fusion', 'iter', 'tokamak', 'plasma', 'nucléaire', 'nucleaire', 'hydrogène', 'hydrogene', 'nif', 'cadarache', 'deutérium', 'deuterium', 'tritium', 'supraconducteur'],
         clue: 'La cellule finale confine un plasma dans un anneau magnétique. Garde l’anneau bien centré, sinon tout s’éteint.',
         suggestions: ['Quelle différence entre fusion et fission ?', "Qu'est-ce qu'ITER ?"],
         question: {
@@ -458,7 +458,7 @@ export const ERAS: Era[] = [
           "Point de départ réel : en 2023, Casgevy, une thérapie basée sur CRISPR, est autorisée contre la drépanocytose. En 2025, à Philadelphie, un bébé reçoit le premier éditeur de gènes conçu pour lui seul.",
         speculative: true,
         model: 'dna',
-        keywords: ['thérapie', 'therapie', 'génique', 'genique', 'gène', 'personnalisé', 'drépanocytose', 'casgevy'],
+        keywords: ['thérapie', 'therapie', 'génique', 'genique', 'gène', 'personnalisé', 'drépanocytose', 'casgevy', 'éditeur de gènes', 'editeur de genes', 'mutation', 'foie', 'nanoparticule', 'philadelphie', 'sur mesure'],
         clue: "Chaque prototype est unique : la réparation finale doit être faite sur mesure, pas en série.",
         suggestions: ["Comment corrige-t-on une lettre de l'ADN ?", 'Pourquoi “personnalisée” ?'],
         question: {
