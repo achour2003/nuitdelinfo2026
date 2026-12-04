@@ -84,6 +84,12 @@ demandent à leur appareil.
 | **Oussama**    | Intelligence artificielle de Tiko       |
 | **Abdelhamid** | Serveur, données et console des erreurs |
 
+
+<p align="center">
+  <img src="docs/images/equipe.jpg" alt="Les quatre membres de l'équipe debout devant le tableau noir où ils ont dessiné le plan du projet pendant la nuit" width="58%">
+  <img src="docs/images/photomaton.jpg" alt="Photo souvenir de l'équipe au photomaton de la Nuit de l'Informatique 2026, Université Côte d'Azur" width="32%">
+</p>
+<p align="center"><em>Devant le tableau où tout a commencé, et le souvenir du photomaton de la Nuit de l'Info 2026.</em></p>
 ---
 
 _Les détails techniques sont dans le dossier [`docs/`](docs/) et dans [`CONTRIBUTING.md`](CONTRIBUTING.md)._
