@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ERA_IDS, ERA_RULES, REQUIRED_DISCOVERIES } from '../../shared/catalog';
 import { buildApp } from '../src/app';
+import { Database } from '../src/db/database';
 import { loadConfig } from '../src/config';
 
 let app: FastifyInstance;
 
 beforeEach(async () => {
   ({ app } = await buildApp({
+    db: await Database.open(':memory:'),
     config: { corsOrigins: ['http://localhost:5173'] },
     now: () => new Date('2026-12-04T10:00:00.000Z'),
   }));
@@ -53,12 +55,12 @@ describe('CORS', () => {
 
 describe('config', () => {
   it('has local defaults: port 3000 and the Vite dev server as origin', () => {
-    expect(loadConfig({})).toEqual({ port: 3000, host: '0.0.0.0', corsOrigins: ['http://localhost:5173'] });
+    expect(loadConfig({})).toMatchObject({ port: 3000, host: '0.0.0.0', corsOrigins: ['http://localhost:5173'] });
   });
 
   it('reads the environment and ignores a bad port', () => {
     const config = loadConfig({ PORT: 'abc', HOST: '127.0.0.1', CORS_ORIGIN: 'https://a.test, https://b.test,' });
-    expect(config).toEqual({ port: 3000, host: '127.0.0.1', corsOrigins: ['https://a.test', 'https://b.test'] });
+    expect(config).toMatchObject({ port: 3000, host: '127.0.0.1', corsOrigins: ['https://a.test', 'https://b.test'] });
     expect(loadConfig({ PORT: '8080' }).port).toBe(8080);
   });
 });

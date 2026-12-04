@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app';
+import { Database } from '../../src/db/database';
 import { scriptedEngine } from '../../src/engine/scripted';
 import { stdoutLogger } from '../../src/ai/log';
 
@@ -10,7 +11,7 @@ const log = { info: vi.fn(), warn: vi.fn() };
 describe('POST /ai/ask on the backend app (degraded mode)', () => {
   let app: FastifyInstance;
   beforeAll(async () => {
-    ({ app } = await buildApp({ config, copilote: { engine: scriptedEngine, log } }));
+    ({ app } = await buildApp({ db: await Database.open(':memory:'), config, copilote: { engine: scriptedEngine, log } }));
   });
   afterAll(() => app.close());
 
@@ -56,7 +57,7 @@ describe('AI_ENABLED=false', () => {
   it('cuts the AI even with a key: the app serves scripted answers and logs the engine', async () => {
     process.env.AI_ENABLED = 'false';
     process.env.ANTHROPIC_API_KEY = 'fake-key';
-    const { app } = await buildApp({ config, copilote: { log } });
+    const { app } = await buildApp({ db: await Database.open(':memory:'), config, copilote: { log } });
     const res = await app.inject({ method: 'POST', url: '/ai/ask', payload: { question: 'status?', era: '2036', intent: 'diagnose' } });
     expect(res.json()).toMatchObject({ source: 'fallback', calls: 0 });
     expect(log.info).toHaveBeenCalledWith('backend.ai', 'companion engine ready', { engine: 'scripted' });
