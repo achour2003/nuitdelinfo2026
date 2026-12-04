@@ -238,3 +238,20 @@ describe('install', () => {
     expect(win.handlers.size).toBe(0);
   });
 });
+
+describe('default ids', () => {
+  it('draws session ids from crypto, and still works without it', () => {
+    const fromCrypto = setup({ randomId: undefined }).telemetry.sessionId;
+    expect(fromCrypto).toMatch(/^sess-[0-9a-f]{12}$/);
+
+    vi.stubGlobal('crypto', undefined);
+    try {
+      const first = setup({ randomId: undefined }).telemetry.sessionId;
+      const second = setup({ randomId: undefined }).telemetry.sessionId;
+      expect(first).toMatch(/^sess-[0-9a-z]{1,12}$/);
+      expect(first).not.toBe(second);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

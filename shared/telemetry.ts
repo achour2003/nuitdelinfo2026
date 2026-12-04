@@ -66,9 +66,16 @@ export interface Telemetry {
 
 const SESSION_KEY = 'mot.sessionId';
 
+let fallbackCounter = 0;
+
+/** Correlation ids, not secrets; crypto is in every supported browser, the counter only covers odd runtimes. */
 function defaultRandomId(): string {
-  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  return cryptoApi?.randomUUID ? cryptoApi.randomUUID().replace(/-/g, '').slice(0, 12) : Math.random().toString(36).slice(2, 14);
+  const cryptoApi = (globalThis as { crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array } }).crypto;
+  if (cryptoApi?.getRandomValues) {
+    return Array.from(cryptoApi.getRandomValues(new Uint8Array(6)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+  fallbackCounter += 1;
+  return `${Date.now().toString(36)}${fallbackCounter.toString(36)}`.slice(-12);
 }
 
 export function describeThrown(error: unknown): { message: string; context: Context } {
