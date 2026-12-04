@@ -57,7 +57,7 @@ export function Quiz({
       <fieldset>
         <legend className="quiz__prompt">{q.prompt}</legend>
         {q.choices.map((c, i) => (
-          <label key={c} className={`quiz__choice ${choice === i ? 'quiz__choice--selected' : ''}`}>
+          <label key={c} className={`quiz__choice ${choice === i ? `quiz__choice--selected ${feedback ? (feedback.ok ? 'quiz__choice--correct' : 'quiz__choice--retry') : ''}` : ''}`}>
             <input
               type="radio"
               name={`quiz-${q.id}`}
@@ -71,7 +71,8 @@ export function Quiz({
             <span className="quiz__letter" aria-hidden="true">
               {String.fromCharCode(65 + i)}
             </span>
-            {c}
+            <span>{c}</span>
+            <span className="quiz__indicator" aria-hidden="true">{choice === i && feedback?.ok ? "✓" : ""}</span>
           </label>
         ))}
       </fieldset>

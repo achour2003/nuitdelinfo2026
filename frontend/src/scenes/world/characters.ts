@@ -9,7 +9,7 @@ import {
   StandardMaterial,
   TransformNode,
   Vector3,
-  type Mesh,
+  Mesh,
   type Scene,
 } from '@babylonjs/core';
 import type { Mood } from '../../companion/reactions';
@@ -367,20 +367,40 @@ export function buildHands(scene: Scene, mats: MaterialBank): Hands {
     return m;
   };
 
+  const nail = mats.get('#d6a38f');
   for (const side of [-1, 1]) {
-    const palm = add(MeshBuilder.CreateSphere('fp-palm', { diameter: 1, segments: 16 }, scene), skin);
-    palm.scaling.set(0.034, 0.072, 0.1);
-    palm.position.set(side * 0.118, -0.006, -0.01);
-    for (let i = 0; i < 4; i++) {
-      const f = add(MeshBuilder.CreateCapsule('fp-finger', { height: 0.06, radius: 0.0105, tessellation: 10 }, scene), skin);
-      f.rotation.z = Math.PI / 2;
-      f.position.set(side * 0.085, -0.034, -0.042 + i * 0.024);
-    }
-    const thumb = add(MeshBuilder.CreateCapsule('fp-thumb', { height: 0.06, radius: 0.012, tessellation: 10 }, scene), skin);
-    thumb.rotation.set(0, side * 0.55, Math.PI / 2);
-    thumb.position.set(side * 0.09, 0.032, -0.035);
-    meshes.push(limb(scene, 'fp-wrist', new Vector3(side * 0.13, -0.012, -0.04), new Vector3(side * 0.2, -0.07, -0.2), 0.032, skin, inner));
-    meshes.push(limb(scene, 'fp-sleeve', new Vector3(side * 0.2, -0.07, -0.2), new Vector3(side * 0.3, -0.13, -0.42), 0.045, sleeve, inner));
+    const point = (x: number, y: number, z: number) => new Vector3(side * x, y, z);
+    const palm = add(MeshBuilder.CreateSphere('fp-palm', { diameter: 1, segments: 18 }, scene), skin);
+    palm.scaling.set(.052, .044, .079);
+    palm.position.copyFrom(point(.121, -.014, -.028));
+    palm.rotation.y = side * -.38;
+
+    const fingerLengths = [.047, .054, .049, .039];
+    fingerLengths.forEach((length, index) => {
+      const z = .016 - index * .016;
+      const base = point(.12, -.014, z);
+      const knuckle = point(.115, -.033, z + .004);
+      const bend = point(.093, -.041, z + .005);
+      const tip = point(.118 - length, -.028, z + .006);
+      const radius = .0083 - index * .00055;
+      add(MeshBuilder.CreateTube('fp-curled-finger', {
+        path: [base, knuckle, bend, tip],
+        radiusFunction: (index) => radius * (1 - index * .12),
+        tessellation: 10,
+        cap: Mesh.CAP_ALL,
+      }, scene), skin);
+    });
+
+    const thumbPath = [point(.127,.003,-.047), point(.112,.027,-.035), point(.092,.034,-.025), point(.072,.031,-.018)];
+    add(MeshBuilder.CreateTube('fp-thumb', { path: thumbPath, radiusFunction: i => .012 - i * .0014, tessellation: 12, cap: Mesh.CAP_ALL }, scene), skin);
+    const thumbnail = add(MeshBuilder.CreateSphere('fp-thumbnail', {diameter: 1, segments: 10}, scene), nail);
+    thumbnail.position.copyFrom(point(.079,.039,-.021));
+    thumbnail.scaling.set(.017,.0035,.012);
+    thumbnail.rotation.y = side * .4;
+
+    meshes.push(limb(scene, 'fp-wrist', point(.134,-.021,-.054), point(.17,-.045,-.126), .024, skin, inner));
+    meshes.push(limb(scene, 'fp-cuff', point(.163,-.043,-.119), point(.184,-.055,-.155), .031, sleeve, inner));
+    meshes.push(limb(scene, 'fp-sleeve', point(.18,-.054,-.149), point(.29,-.13,-.42), .041, sleeve, inner));
   }
   const prototype = buildPrototype(scene, mats, 'fp');
   prototype.root.parent = inner;

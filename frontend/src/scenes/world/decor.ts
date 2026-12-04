@@ -1,3 +1,4 @@
+import { museumSecrets, SECRET_ID } from '../../game/museumSecrets';
 /**
  * Per-era set dressing. Each era is its own room: different floor, lights,
  * furniture and wall art, all from primitives + procedural textures.
@@ -186,9 +187,16 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
     const panel = v.style === 'retro' ? '#473b35' : '#293341';
     const ornament = {collide:false, cast:false};
     for (const x of [-7.8, 7.8]) {
-      const vista = new Texture(`${import.meta.env.BASE_URL}art/window-${v.id}.webp`,c.scene);
-      k.wallArt('back', x, 3.45, 6.7, 3.6, vista, .8);
-      k.box(6.96,.14,.4,x,1.58,W-.15,trim,0,ornament);
+      const panelColor = { retro: '#253937', modern: '#293d4d', future: '#1e4244', neon: '#32294d' }[v.style];
+      k.box(6.7,3.55,.18,x,3.45,W-.08,trim,0,ornament);
+      k.box(6.55,3.38,.22,x,3.45,W-.13,panelColor,0,ornament);
+      const ribCount = v.style === 'retro' ? 13 : 7;
+      for(let i=0;i<ribCount;i++) {
+        const offset = (i - (ribCount - 1)/2) * (v.style === 'retro' ? .44 : .86);
+        const height = v.style === 'modern' ? 2.85 : 2.85 - Math.abs(offset) * .46;
+        k.box(.068,height,.24,x + offset,3.45,W-.25,v.style === 'retro' ? '#9a774e' : v.trim,.20,ornament);
+      }
+      k.box(5.85,.035,.28,x,2.01,W-.25,v.light,.58,ornament);
     }
     // Recessed wall panels and ceiling ribs continue the gallery around the player.
     for (const side of [-1,1]) {
@@ -218,6 +226,16 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
         k.box(.13,.065,4.90,x,1.08,z,v.trim,.14,{collide:false,cast:false});
       }
     }
+    if(v.id !== 'home2046') {
+      const secret = museumSecrets[v.id];
+      const coordinates = {e2006:[-10.2,-7.2],e2016:[10.3,8.2],e2026:[-10.2,8.3],e2036:[10,-9.6]};
+      const [x,z] = coordinates[v.id];
+      k.box(.58,.93,.58,x,.465,z,'#293639');
+      const archive = k.box(.36,.13,.26,x,1.04,z,secret.color,.25,{collide:false,cast:false});
+      archive.rotation.y = .34;
+      archive.isPickable = true;
+      archive.metadata = {interactId:SECRET_ID};
+    }
     const print = new Texture(`${import.meta.env.BASE_URL}art/${v.id}.webp`,c.scene);
     k.wallArt('right', 7, 3.18, 3.72, 2.47, print, .42);
   }
@@ -240,8 +258,12 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
 
   switch (v.style) {
     case 'home': {
-      // Panoramic window on the night city, behind the tester
-      k.wallArt('back', 0, 3.1, 16, 4.4, new Texture(`${import.meta.env.BASE_URL}art/window-e2036.webp`, c.scene), .78);
+      k.box(16,4.4,.15,0,3.1,W-.10,'#18262f',0,{collide:false,cast:false});
+      for (let i=-7;i<=7;i++) {
+        const height=2.1 + .85*Math.cos(i*.55);
+        k.box(.09,height,.12,i,3.12,W-.25,'#4e8d92',.38,{collide:false,cast:false});
+      }
+      k.box(14,.05,.15,0,1.52,W-.26,'#80c6c5',.44,{collide:false,cast:false});
       for (const x of [-4,4]) {
         k.box(.16,.18,12,x,5.75,1,'#93b7c8',0,{collide:false});
         k.box(.065,.025,11.8,x,5.64,1,'#9bfff2',.7,{collide:false});

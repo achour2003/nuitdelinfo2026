@@ -1,3 +1,4 @@
+import { SECRET_ID } from '../game/museumSecrets';
 import type { Innovation, SceneId } from '../game/types';
 import { ARCADE_ID, MACHINE_ID, visualFor } from './eraConfig';
 import { Specimen } from '../ui/Specimen';
@@ -27,7 +28,7 @@ export function LiteRoom({
   return (
     <div className={`lite-room lite-room--${v.style}`} style={{
       '--era': v.accent,
-      '--gallery-art': `url("${import.meta.env.BASE_URL}art/${sceneId === 'home2046' ? 'window-e2036' : sceneId}.webp")`,
+      '--gallery-art': `url("${import.meta.env.BASE_URL}art/${sceneId === 'home2046' ? 'observatory' : sceneId}.webp")`,
     } as CSSProperties}>
       <div className="lite-room__banner">
         <strong>{v.title}</strong>
@@ -53,6 +54,7 @@ export function LiteRoom({
           </li>
         ))}
       </ul>
+      {exhibits.length > 0 && <button className="lite-secret" type="button" onClick={() => onActivate(SECRET_ID)}>Ouvrir la boîte d’archives</button>}
       {withArcade && (
         <button type="button" className="lite-arcade" onClick={() => onActivate(ARCADE_ID)}>
           <span aria-hidden="true">🕹</span> Borne d'arcade « Casse-Temps »

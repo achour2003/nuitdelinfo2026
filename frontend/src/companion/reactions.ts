@@ -105,7 +105,7 @@ export const REACTIONS: Record<Situation, ReactionDef> = {
   ending: {
     mood: 'happy',
     priority: 'important',
-    lines: ['On est rentrés en 2046 ! Pour revenir vers le futur, il fallait d\'abord comprendre comment on y était arrivés.'],
+    lines: ['On est rentrés, et j’ai gardé le carnet. Si la machine recommence, on sait par où chercher.'],
   },
 };
 
