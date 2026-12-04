@@ -34,6 +34,8 @@ const c4 = (hex: string, a = 1) => {
 export class Effects {
   private alive = new Set<ParticleSystem>();
   private cubes: { mesh: Mesh; vel: Vector3; spin: Vector3; life: number; max: number }[] = [];
+  /** Short-lived meshes (arcs, rings) animated by a step function until they expire. */
+  private transients: { mesh: Mesh; life: number; max: number; step: (k: number) => void }[] = [];
 
   constructor(
     private scene: Scene,
@@ -141,6 +143,52 @@ export class Effects {
     }
   }
 
+  /** An expanding ring of light on the floor plane: the blast of a time jump. */
+  shockwave(center: Vector3, color: string, radius = 4, seconds = 1.1): void {
+    const ring = MeshBuilder.CreateTorus('shockwave', { diameter: 1, thickness: 0.04, tessellation: 64 }, this.scene);
+    const mat = new StandardMaterial('shockMat', this.scene);
+    mat.emissiveColor = Color3.FromHexString(color);
+    mat.disableLighting = true;
+    ring.material = mat;
+    ring.isPickable = false;
+    ring.position = center.clone();
+    this.transients.push({
+      mesh: ring,
+      life: 0,
+      max: seconds,
+      step: (k) => {
+        const r = 0.2 + radius * 2 * (1 - (1 - k) * (1 - k));
+        ring.scaling.set(r, 1 + 2 * (1 - k), r);
+        mat.alpha = 1 - k;
+      },
+    });
+  }
+
+  /** A jagged electric arc between two points that flickers, then dies. */
+  arc(from: Vector3, to: Vector3, color: string, seconds = 0.35): void {
+    const segments = 9;
+    const jag = Vector3.Distance(from, to) * 0.12;
+    const zigzag = () =>
+      Array.from({ length: segments + 1 }, (_, i) => {
+        const p = Vector3.Lerp(from, to, i / segments);
+        if (i === 0 || i === segments) return p;
+        return p.add(new Vector3((Math.random() - 0.5) * jag, (Math.random() - 0.5) * jag, (Math.random() - 0.5) * jag));
+      });
+    let line = MeshBuilder.CreateLines('arc', { points: zigzag(), updatable: true }, this.scene);
+    line.color = Color3.FromHexString(color);
+    line.isPickable = false;
+    let frame = 0;
+    this.transients.push({
+      mesh: line,
+      life: 0,
+      max: seconds,
+      step: (k) => {
+        if (++frame % 3 === 0) line = MeshBuilder.CreateLines('arc', { points: zigzag(), instance: line }, this.scene);
+        line.alpha = 1 - k;
+      },
+    });
+  }
+
   /** Slow floating motes that make a room feel alive. */
   dust(color: string, half: number, height: number): ParticleSystem {
     const ps = this.system('dust', 300);
@@ -165,6 +213,15 @@ export class Effects {
   }
 
   update(dt: number): void {
+    for (let i = this.transients.length - 1; i >= 0; i--) {
+      const t = this.transients[i];
+      t.life += dt;
+      if (t.life >= t.max) {
+        t.mesh.material?.dispose();
+        t.mesh.dispose();
+        this.transients.splice(i, 1);
+      } else t.step(t.life / t.max);
+    }
     for (let i = this.cubes.length - 1; i >= 0; i--) {
       const c = this.cubes[i];
       c.life += dt;
@@ -185,5 +242,7 @@ export class Effects {
     this.alive.forEach((ps) => ps.dispose());
     this.cubes.forEach((c) => c.mesh.dispose());
     this.cubes = [];
+    this.transients.forEach((t) => t.mesh.dispose());
+    this.transients = [];
   }
 }

@@ -64,6 +64,8 @@ export class MuseumWorld extends WorldRooms {
     this.effects.burst(at, { count: 640, colors: ['#ffffff', '#5ef2e0'], power: [2, 9], life: [0.5, 1.6], size: [0.02, 0.12], radius: 0.15 });
     this.effects.burst(at, { count: 600, colors: ['#ff4fa3', '#ffe066'], power: [1, 5], life: [0.6, 1.8], size: [0.03, 0.1] });
     this.effects.glitchCubes(at, 18, colors);
+    this.effects.shockwave(at.add(new Vector3(0, -1.2, 0)), '#5ef2e0', 5);
+    if (!this.reducedMotion) for (let i = 0; i < 4; i++) this.effects.arc(at, at.add(new Vector3((Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3)), i % 2 ? '#ff4fa3' : '#ffffff', 0.5);
     const peak = this.reducedMotion ? 2.2 : 9;
     if (this.pipeline && !this.reducedMotion) this.pipeline.bloomEnabled = true;
     await this.tween(this.reducedMotion ? 900 : 650, (t) => {
@@ -136,6 +138,7 @@ export class MuseumWorld extends WorldRooms {
             const p = this.human.prototype.root.getAbsolutePosition();
             this.effects.burst(p, { count: 220, colors: ['#ff5a5a', '#ffe066'], power: [1, 4], life: [0.2, 0.6], size: [0.01, 0.04], gravity: -6 });
             this.effects.glitchCubes(p, 6, ['#ff4040', '#5ef2e0']);
+            if (!this.reducedMotion) this.effects.arc(p, p.add(new Vector3((Math.random() - 0.5) * 1.6, 0.4 + Math.random(), (Math.random() - 0.5) * 1.6)), '#ff8080');
             await this.wait(700);
           }
           await ramp;
@@ -155,6 +158,7 @@ export class MuseumWorld extends WorldRooms {
           this.tiko.setMood('proud');
           const at = this.protoWorldPos();
           this.effects.column(at.add(new Vector3(0, -1.4, 0)), '#ffe066', 2.6);
+          this.effects.shockwave(at.add(new Vector3(0, -1.4, 0)), '#ffe066', 2.5, 1.4);
           const ramp = this.rampGlitch(3000, '#ffe066');
           for (let i = 0; i < (this.reducedMotion ? 1 : 4); i++) {
             this.effects.burst(this.protoWorldPos(), { count: 200, colors: ['#ffe066', '#ffffff'], power: [0.5, 3], life: [0.3, 0.8], size: [0.01, 0.05] });
