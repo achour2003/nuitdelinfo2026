@@ -29,7 +29,7 @@ function renderIncidents() {
           dataset: { index: String(index), fingerprint: incident.fingerprint },
           onclick: () => {
             state.cursor = index;
-            openIncident(incident.fingerprint);
+            void openIncident(incident.fingerprint); // reports its own failure in a toast
           },
         },
         h(
@@ -213,7 +213,12 @@ function renderDetail() {
 async function setStatus(status) {
   if (!state.detail) return;
   const { fingerprint, title } = state.detail;
-  await api(`/issues/${fingerprint}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  try {
+    await api(`/issues/${fingerprint}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  } catch (error) {
+    toast(`Could not mark ${status}`, error.message);
+    return;
+  }
   toast(`Marked ${status}`, title, 'ok');
   await openIncident(fingerprint);
   refreshSoon();
