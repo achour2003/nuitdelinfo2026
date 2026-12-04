@@ -150,20 +150,20 @@ Object.assign(links, { filterRequest, openTrace });
 
 $('#level-filter').addEventListener('change', (event) => {
   state.level = event.target.value;
-  reloadView();
+  void reloadView();
 });
 let searchTimer;
 $('#search').addEventListener('input', (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.q = event.target.value.trim();
-    reloadView();
+    void reloadView();
   }, 250);
 });
 
 const dropFilter = (key) => () => {
   state[key] = null;
-  reloadView();
+  void reloadView();
 };
 
 register({
