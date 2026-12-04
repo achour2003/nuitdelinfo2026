@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { PLAYER_HEADER, REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
 import type { Config } from './config';
+import { registerCopilote } from './copilote';
 import { generateRequestId } from './http/correlation';
 
 export type AppConfig = Pick<Config, 'corsOrigins'>;
@@ -31,6 +32,9 @@ export async function buildApp({ config, now = () => new Date() }: AppDeps): Pro
   });
 
   app.get('/health', async () => ({ status: 'ok', time: now().toISOString() }));
+
+  // Copilote (défi A): /ai/ask, /ai/meta, /ai/jury.
+  await registerCopilote(app);
 
   return { app };
 }
