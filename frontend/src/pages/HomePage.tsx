@@ -1,158 +1,154 @@
+import { useEffect } from 'react';
 import { Tiko } from '../companion/Tiko';
 import { ERAS } from '../game/eras';
 import { useGame } from '../game/GameContext';
+import { visualFor } from '../scenes/eraConfig';
+import { Icon } from '../ui/Icon';
 import { useReducedMotion } from '../lib/useReducedMotion';
-import './landing.css';
 
-const shot = (id: string) => `${import.meta.env.BASE_URL}shots/room-${id}.jpg`;
-const ROMAN = ['I', 'II', 'III', 'IV'];
-
-/** The landing page, laid out like a museum leaflet. Images are real captures of the game. */
 export function HomePage() {
   const { progress, era, dispatch } = useGame();
   const reducedMotion = useReducedMotion();
+  useReveal();
   const started = progress.phase !== 'intro' || progress.discovered.length > 0;
   const continuing = started && progress.phase !== 'finished';
-  const playLabel = continuing ? `Reprendre · ${era.name}` : 'Jouer l’aventure';
 
   return (
-    <main id="main" tabIndex={-1} className="lp">
-      <nav className="lp-nav" aria-label="Navigation principale">
-        <a href="#/" className="lp-nav__brand">
+    <main id="main" tabIndex={-1} className="landing">
+      <nav className="topnav" aria-label="Navigation principale">
+        <a href="#/" className="brand">
+          <span className="brand__mark"><Icon name="hourglass" size={25} /></span>
           Tempora
         </a>
-        <div className="lp-nav__links">
+        <div className="topnav__links">
           <a href="#salles" onClick={(e) => scrollTo(e, 'salles')}>
             Les salles
-          </a>
-          <a href="#jouer" onClick={(e) => scrollTo(e, 'jouer')}>
-            Comment jouer
           </a>
           <a href="#tiko" onClick={(e) => scrollTo(e, 'tiko')}>
             Tiko
           </a>
-          <a href="#/museum" className="lp-nav__play">
-            Essayer le jeu
+          <a href="#/museum" className="topnav__cta">
+            <Icon name="gamepad" size={18} /> Essayer le jeu
           </a>
         </div>
       </nav>
-
-      <header className="lp-hero">
-        <div className="lp-hero__text">
-          <p className="lp-label">Nuit de l’Info 2026 · jeu 3D dans le navigateur</p>
-          <h1 className="lp-hero__title">
-            Tempora <span>Le Musée du Temps</span>
+      <section className="hero">
+        <picture className="hero__art">
+          <source media="(max-width: 620px)" srcSet={`${import.meta.env.BASE_URL}art/observatory-mobile.webp`} />
+          <img src={`${import.meta.env.BASE_URL}art/observatory.webp`} alt="" fetchPriority="high" />
+        </picture>
+        <div className="hero__content">
+          <p className="eyebrow">Aventure 3D <b aria-hidden="true">/</b> Nuit de l'Info 2026</p>
+          <h1 className="hero__title">
+            Tempora
+            <span>Le Musée du Temps</span>
           </h1>
-          <p className="lp-hero__lede">
-            Ton prototype temporel est tombé en panne en 2006. Traverse quatre salles, de 2006 à 2046, découvre comment sont nées les
-            inventions qui ont changé le monde et récupère les pièces pour rentrer chez toi.
+          <p className="hero__pitch">
+            Explore quatre époques. Retrouve les fragments. Rentre en 2046.
           </p>
-          <div className="lp-hero__actions">
-            <a className="lp-btn" href="#/museum">
-              {playLabel}
+          <div className="hero__cta">
+            <a className="btn btn--brass btn--hero" href="#/museum">
+              <Icon name="play" size={17} /> {continuing ? `Reprendre · ${era.name}` : 'Jouer l’aventure'}
             </a>
+            <a className="btn btn--ghost" href="#salles" onClick={(e) => scrollTo(e, 'salles')}><Icon name="map" size={18} /> Les salles</a>
             {started && (
-              <button type="button" className="lp-btn lp-btn--quiet" onClick={() => dispatch({ type: 'RESET' })}>
-                Recommencer
+              <button type="button" className="btn btn--ghost" onClick={() => dispatch({ type: 'RESET' })}>
+                Recommencer depuis 2046
               </button>
             )}
-            <span className="lp-hero__meta">≈ 15 min · clavier et souris</span>
           </div>
+          <p className="hero__ticket">
+            <span><Icon name="clock" size={15} /> ≈ 15 min</span>
+            <span><Icon name="keyboard" size={17} /> Clavier &amp; souris</span>
+          </p>
         </div>
-        <figure className="lp-hero__shot">
-          <img
-            src={shot('e2006')}
-            alt="La première salle du musée en 3D : des socles d’exposition, le prototype au centre et Tiko."
-            width="1500"
-            height="900"
-            fetchPriority="high"
-          />
-          <figcaption>Salle I, « Le Monde dans la Poche ». Capture du jeu.</figcaption>
-        </figure>
-      </header>
+        <div className="hero__route" aria-hidden="true">2006 <i /> 2046</div>
+      </section>
 
-      <section id="salles" className="lp-section lp-rooms" aria-labelledby="salles-title">
-        <div className="lp-section__head">
-          <h2 id="salles-title">Les salles du musée</h2>
-          <p>{ERAS.reduce((n, e) => n + e.exhibits.length, 0)} inventions, de l’iPhone à la fusion. Chaque salle garde une pièce du prototype.</p>
+      <section id="salles" className="section" aria-labelledby="salles-title" data-reveal>
+        <div className="collection-heading">
+          <div><p className="eyebrow">Le parcours</p>
+            <h2 id="salles-title" className="section__title">Les salles du musée</h2></div>
+          <span><Icon name="cube" size={17} /> {ERAS.reduce((n, e) => n + e.exhibits.length, 0)} inventions</span>
         </div>
-        <ol className="lp-rooms__list">
-          {ERAS.map((e, i) => {
+        <ol className="rooms">
+          {ERAS.map((e) => {
+            const v = visualFor(e.id);
             const done = progress.componentsEarned.includes(e.component.id);
             return (
-              <li key={e.id} className="lp-room">
-                <span className="lp-room__num" aria-hidden="true">
-                  {ROMAN[i]}
-                </span>
-                <div className="lp-room__text">
-                  <p className="lp-room__years">{e.years}</p>
-                  <h3>{e.name}</h3>
-                  <p className="lp-room__tagline">{e.tagline}</p>
-                  <p className="lp-room__items">{e.exhibits.map((x) => x.title).join(' · ')}</p>
-                  <p className="lp-room__part">
-                    {done ? '✓ Récupéré' : 'À récupérer'} : <strong>{e.component.name}</strong>
-                  </p>
+              <li key={e.id} className={`room-card ${done ? 'room-card--done' : ''}`} style={{ '--era': v.accent, '--era-bg': v.css } as React.CSSProperties}>
+                <div className="room-card__art" aria-hidden="true">
+                  <img src={`${import.meta.env.BASE_URL}art/${e.id}.webp`} alt="" loading="lazy" width="762" height="506" />
+                  <span>{e.label}</span>
                 </div>
-                <img className="lp-room__shot" src={shot(e.id)} alt="" loading="lazy" width="1500" height="900" />
+                <div className="room-card__body">
+                  <p className="room-card__kicker">
+                    {e.years}
+                  </p>
+                  <h3>{e.name}</h3>
+                  <details className="room-catalog">
+                    <summary>Les inventions <Icon name="plus" size={16} /></summary>
+                    <ul>{e.exhibits.map((x) => <li key={x.id}>{x.title}</li>)}</ul>
+                  </details>
+                </div>
               </li>
             );
           })}
         </ol>
       </section>
 
-      <section id="jouer" className="lp-section lp-howto" aria-labelledby="jouer-title">
-        <div className="lp-section__head">
-          <h2 id="jouer-title">Comment jouer</h2>
-          <p>
-            Dans chaque salle, examine au moins trois inventions : elles te donnent des indices de réparation. Passe ensuite l’épreuve de la
-            salle, la borne d’arcade en salle I, le contrôle de sortie dans les autres.
-          </p>
-        </div>
-        <dl className="lp-keys">
-          <div>
-            <dt>
-              <kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd>
-            </dt>
-            <dd>se déplacer</dd>
-          </div>
-          <div>
-            <dt>
-              <kbd>E</kbd>
-            </dt>
-            <dd>examiner une invention</dd>
-          </div>
-          <div>
-            <dt>
-              <kbd>T</kbd>
-            </dt>
-            <dd>parler à Tiko</dd>
-          </div>
-          <div>
-            <dt>
-              <kbd>C</kbd>
-            </dt>
-            <dd>ouvrir le carnet de réparation</dd>
-          </div>
-        </dl>
+      <section className="section" aria-labelledby="play-title" data-reveal>
+        <p className="eyebrow">Comment on joue</p>
+        <h2 id="play-title" className="section__title">Trois gestes, quarante ans</h2>
+        <ol className="steps">
+          <li className="step">
+            <span className="step__icon"><Icon name="map" size={26} /></span>
+            <span className="step__n">01</span>
+            <h3>Explore</h3>
+            <p>Marche dans chaque salle et examine les inventions de l’époque.</p>
+          </li>
+          <li className="step">
+            <span className="step__icon"><Icon name="gamepad" size={26} /></span>
+            <span className="step__n">02</span>
+            <h3>Joue</h3>
+            <p>Borne d’arcade, énigmes, contrôle de sortie : chaque salle a son épreuve.</p>
+          </li>
+          <li className="step">
+            <span className="step__icon"><Icon name="hourglass" size={26} /></span>
+            <span className="step__n">03</span>
+            <h3>Répare</h3>
+            <p>Rassemble les quatre composants du prototype et rentre en 2046.</p>
+          </li>
+        </ol>
       </section>
 
-      <section id="tiko" className="lp-section lp-tiko" aria-labelledby="tiko-title">
-        <div className="lp-tiko__bot" aria-hidden="true">
-          <Tiko mood="happy" size={150} animated={!reducedMotion} />
+      <section id="tiko" className="section tiko-pitch" aria-labelledby="tiko-title" data-reveal>
+        <div className="tiko-pitch__text">
+          <p className="eyebrow">Ton compagnon</p>
+          <h2 id="tiko-title" className="section__title">Tiko, ton assistant IA</h2>
+          <p className="tiko-pitch__lead">Il t’accompagne pendant toute la visite. Et il est malin.</p>
+          <a className="btn btn--brass btn--hero" href="#/museum">
+            <Icon name="robot" size={18} /> Rencontrer Tiko
+          </a>
         </div>
-        <div>
-          <h2 id="tiko-title">Tiko, ton assistant IA</h2>
-          <p className="lp-tiko__lede">Il t’accompagne pendant toute la visite. Et il est malin.</p>
-          <p>Regarde une invention et appuie sur T : il te raconte comment elle est née.</p>
+        <div className="tiko-pitch__stage" aria-hidden="true">
+          <div className="tiko-pitch__halo" />
+          <p className="comic tiko-pitch__bubble">Salut ! Moi c’est Tiko. Une question ? Je suis juste à côté de toi.</p>
+          <div className="tiko-pitch__bot">
+            <Tiko mood="happy" size={190} animated={!reducedMotion} />
+          </div>
         </div>
       </section>
 
-      <footer className="lp-footer">
-        <p className="lp-footer__call">Prêt à remonter le temps ?</p>
-        <a className="lp-btn" href="#/museum">
-          {playLabel}
+      <section className="final-cta" aria-labelledby="final-title" data-reveal>
+        <h2 id="final-title">Prêt à remonter le temps ?</h2>
+        <a className="btn btn--brass btn--hero" href="#/museum">
+          <Icon name="play" size={17} /> {continuing ? `Reprendre · ${era.name}` : 'Jouer l’aventure'}
         </a>
-        <p className="lp-footer__meta">Tempora, le Musée du Temps · Nuit de l’Info 2026 · modèles 3D CC0 Poly Haven</p>
+      </section>
+
+      <footer className="footer">
+        <p className="footer__meta">Tempora · Le Musée du Temps — Nuit de l'Info 2026 · Modèles 3D CC0 Poly Haven</p>
       </footer>
     </main>
   );
@@ -161,4 +157,21 @@ export function HomePage() {
 function scrollTo(e: React.MouseEvent, id: string) {
   e.preventDefault();
   document.getElementById(id)?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/** Fade sections in as they scroll into view (instant when reduced motion is on). */
+function useReveal() {
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (!('IntersectionObserver' in window) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      nodes.forEach((n) => n.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('is-in'), io.unobserve(e.target))),
+      { threshold: 0.15 },
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
 }
