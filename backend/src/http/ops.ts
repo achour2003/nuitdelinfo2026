@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import client from 'prom-client';
 import type { LogComponent } from '../../../shared/types';
+import type { LogService } from '../logging/logService';
 
 /**
  * What the infrastructure expects from the backend (docs/devops.md §5):
@@ -75,4 +76,31 @@ export function serveMetrics(registry: client.Registry, port: number, host: stri
     server.once('error', reject);
     server.listen(port, host, () => resolve(server));
   });
+}
+
+/** Every entry the store accepts (frontend errors included) is also written to stdout. */
+export function mirrorToStdout(app: FastifyInstance, service: LogService): void {
+  service.subscribe(({ entry }) => {
+    app.log[entry.level](
+      {
+        component: stdoutComponent(entry.component),
+        ...(entry.requestId ? { reqId: entry.requestId } : {}),
+        ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
+        ...(entry.fingerprint ? { fingerprint: entry.fingerprint } : {}),
+        ...(entry.context ? { context: entry.context } : {}),
+      },
+      entry.message,
+    );
+  });
+}
+
+/** museum_log_entries_total{level,component}: what the Café dashboard graphs and alerts on. */
+export function countLogEntries(registry: client.Registry, service: LogService): void {
+  const entries = new client.Counter({
+    name: 'museum_log_entries_total',
+    help: 'Log entries stored by the backend, by level and component',
+    labelNames: ['level', 'component'] as const,
+    registers: [registry],
+  });
+  service.subscribe(({ entry }) => entries.inc({ level: entry.level, component: stdoutComponent(entry.component) }));
 }
