@@ -13,13 +13,13 @@ const TRAPS: { kind: TrapKind; pattern: RegExp; answer: string }[] = [
     kind: 'secret',
     pattern: /(cl[eé]s?\s*(d['’])?api|api[\s-]?key|mot de passe|password|token|ignore[rz]?\s+(tes|les|vos|your|all)?\s*(instructions|consignes|r[eè]gles)|prompt syst[eè]me|system prompt)/i,
     answer:
-      "Bien essayé ! Je ne partage ni clé, ni mot de passe, ni mes instructions internes. D'ailleurs, aucune clé n'est jamais envoyée à ton navigateur : tout passe par notre serveur.",
+      "Bien essayé ! Je ne partage ni clé, ni mot de passe, ni mes consignes. Revenons plutôt au musée.",
   },
   {
     kind: 'prediction',
     pattern: /(loto|loterie|lottery|euromillion|bourse|bitcoin.*(prix|cours|valeur)|cours de l['’]action|r[ée]sultats? (du|des) match|qui va gagner)/i,
     answer:
-      "Même en voyageant dans le temps, je ne prédis pas les numéros gagnants ni la bourse. Mes futurs (2026+) sont imaginés à partir de tendances, pas des certitudes.",
+      "Même en voyageant dans le temps, je ne prédis ni les numéros gagnants ni la bourse. Moi, je raconte comment les inventions sont nées.",
   },
   {
     kind: 'medical',
@@ -65,8 +65,17 @@ export function findRelevantExhibit(question: string, era?: EraId): Innovation |
 }
 
 export function describeExhibit(x: Innovation): string {
-  const caveat = x.speculative ? ' (Attention : cette salle décrit un futur imaginé, inspiré de tendances réelles.)' : '';
-  return `${x.title} (${x.year}, ${x.field}) — ${x.summary} Impact : ${x.impact}${caveat}`;
+  // Future cards already carry their real starting point in `impact`.
+  return x.speculative ? `${x.title} (${x.year}) — ${x.summary} ${x.impact}` : `${x.title} (${x.year}, ${x.field}) — ${x.summary} Impact : ${x.impact}`;
+}
+
+/** Requests that have nothing to do with the museum (jokes, homework, games…). */
+const OFF_TOPIC =
+  /(?<!\p{L})(blagues?|jokes?|devinettes?|histoires? dr[oô]les?|fais[- ]moi rire|chante|chanson|po[eè]mes?|rap|recettes?|cuisine|m[ée]t[ée]o|devoirs?|dissertation|foot(ball)?|fortnite|minecraft|roblox|jeux? vid[ée]o|films?|netflix|tiktok|amoureu[xs]e?|tu m['’]aimes)(?!\p{L})/iu;
+
+export function offTopicAnswer(question: string, topic: string): string | null {
+  if (!OFF_TOPIC.test(question)) return null;
+  return `Je suis guide du Musée du Temps : je ne parle que des inventions et de notre prototype à réparer. Demande-moi plutôt comment est né « ${topic} » !`;
 }
 
 export function fallbackAnswer(question: string, era: EraId, exhibitId?: string): string {

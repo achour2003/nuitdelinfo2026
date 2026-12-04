@@ -47,7 +47,6 @@ export function LiteRoom({
               <span className="lite-exhibit__title">{x.title}</span>
               <span className="lite-exhibit__field">
                 {x.field}
-                {x.speculative ? ' · futur imaginé' : ''}
               </span>
               <span className="lite-exhibit__status">{discovered.includes(x.id) ? '✓ découvert' : '? nouveau'}</span>
             </button>

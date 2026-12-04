@@ -76,7 +76,7 @@ export const ERA_VISUALS: Record<SceneId, EraVisual> = {
   e2026: {
     id: 'e2026',
     title: 'Les Machines Discrètes',
-    subtitle: 'Salle 3 · 2026 – 2036 · futur imaginé',
+    subtitle: 'Salle 3 · 2026 – 2036',
     style: 'future',
     wall: '#3a475e',
     floor: '#232c3d',
@@ -92,7 +92,7 @@ export const ERA_VISUALS: Record<SceneId, EraVisual> = {
   e2036: {
     id: 'e2036',
     title: 'La Maison qui Pense',
-    subtitle: 'Salle 4 · 2036 – 2046 · futur imaginé',
+    subtitle: 'Salle 4 · 2036 – 2046',
     style: 'neon',
     wall: '#2e2656',
     floor: '#17122e',

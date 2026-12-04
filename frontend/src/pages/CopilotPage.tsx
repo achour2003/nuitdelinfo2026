@@ -77,8 +77,8 @@ export function CopilotPage() {
         <ul>
           <li>Il peut se tromper, surtout sur les <strong>dates précises</strong> : chaque fiche du musée fait foi.</li>
           <li>
-            Les salles <strong>2026 → 2046 décrivent un futur imaginé</strong>, inspiré de tendances réelles : ce ne sont pas des
-            prédictions.
+            Les salles <strong>2026 → 2046 racontent l’avenir depuis 2046</strong>, chaque fois à partir d’une recherche réelle
+            citée sur la fiche : ce ne sont pas des prédictions.
           </li>
           <li>Pas de conseil médical, financier ou juridique ; pas de prédiction de loto ou de bourse.</li>
           <li>Il répond en français et connaît surtout le contenu du musée.</li>

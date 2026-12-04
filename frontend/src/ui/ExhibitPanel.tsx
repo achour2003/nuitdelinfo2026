@@ -53,7 +53,6 @@ export function ExhibitPanel({ exhibit, accent, onClose }: { exhibit: Innovation
           <div className="present__speech">
             <p className="present__who">
               Tiko présente <span aria-hidden="true">{FIELD_ICON[exhibit.field]}</span>
-              {exhibit.speculative && <span className="tag tag--spec">Futur imaginé</span>}
             </p>
             <p className="present__text" aria-hidden="true">
               {typed}

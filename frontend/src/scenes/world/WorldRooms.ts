@@ -318,11 +318,6 @@ export class WorldRooms extends WorldCore {
       ctx.font = '44px sans-serif';
       ctx.fillStyle = accent;
       ctx.fillText(`${x.year} · ${x.field}`, 44, H - 65);
-      if (x.speculative) {
-        ctx.fillStyle = '#ed64a6';
-        ctx.font = 'bold 34px sans-serif';
-        ctx.fillText('FUTUR IMAGINÉ', 44, H - 18);
-      }
     });
     plaque.parent = group;
     plaque.position.set(0, 0.78, -0.92);
