@@ -146,6 +146,33 @@ const brain: Builder = (scene, root, mats, accent) => {
   }
 };
 
+/** Deep learning: a small neural network (layers of nodes wired to the next layer) on a glass panel. */
+const network: Builder = (scene, root, mats, accent) => {
+  dial(root, mats.get('#2b3340'), 0.56, 0.06, 0, 0.03);
+  const stand = place(MeshBuilder.CreateBox('stand', { width: 0.06, height: 0.2, depth: 0.06 }, scene), root, 0, 0.14);
+  stand.material = mats.get('#2b3340');
+  const panel = place(MeshBuilder.CreateBox('panel', { width: 0.96, height: 0.66, depth: 0.02 }, scene), root, 0, 0.52, -0.05);
+  panel.material = mats.get('#0f1a24', 0, 0.6);
+  const layers = [3, 5, 5, 2];
+  const nodes = layers.map((count, l) =>
+    Array.from({ length: count }, (_, i) => new Vector3(-0.36 + l * 0.24, 0.52 + (i - (count - 1) / 2) * 0.12, 0)),
+  );
+  const lines = nodes.slice(0, -1).flatMap((layer, l) => layer.flatMap((a) => nodes[l + 1].map((b) => [a, b])));
+  const web = MeshBuilder.CreateLineSystem('synapses', { lines }, scene);
+  web.parent = root;
+  web.color = Color3.FromHexString(accent.length === 7 ? accent : '#5ef2e0');
+  web.alpha = 0.55;
+  const input = mats.get('#e8f4ff', 0.8);
+  const hidden = mats.get(accent, 1);
+  const output = mats.get('#f6e05e', 0.9);
+  nodes.forEach((layer, l) =>
+    layer.forEach((at) => {
+      const node = place(MeshBuilder.CreateSphere('neuron', { diameter: 0.06, segments: 8 }, scene), root, at.x, at.y, at.z);
+      node.material = l === 0 ? input : l === nodes.length - 1 ? output : hidden;
+    }),
+  );
+};
+
 const car: Builder = (scene, root, mats, accent) => {
   // Cross-sections run from the rear bumper to the hood. A narrower shoulder
   // gives the painted shell and the dark glazing separate silhouettes.
@@ -425,6 +452,7 @@ const BUILDERS: Record<ModelKind, Builder> = {
   phone,
   dna,
   brain,
+  network,
   car,
   globe,
   rocket,
