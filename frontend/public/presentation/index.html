@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempora — Présentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: le cartel d'un musée la nuit — sobre, précis, chaleureux.
+   IDEA: la page se lit comme une visite : un hall (la vidéo du jeu), puis cinq salles, une par défi.
+   PICTURE: la vidéo du musée en 3D, grande, dans un cadre de vitrine en laiton.
+   COLOUR and TYPE: nuit vert-noir du jeu, laiton dominant, turquoise du cristal en accent ; Fraunces + Inter.
+   LAYOUT: hall plein écran, frise des époques, salles en grille, galerie de vidéos, coulisses techniques. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f1e7,#0b1311);--panel:light-dark(#fffaf0,#121c19);--line:light-dark(#d9ccb2,#26332f);
+  --ink:light-dark(#1b1a16,#efe6d4);--mute:light-dark(#5c5547,#a8a08e);
+  --brass:light-dark(#9a6a22,#dcae63);--teal:light-dark(#0f7f76,#4fd8ca)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6vw,68px)}h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:12px}h3{font-size:21px}
+p{margin:0 0 12px;max-width:68ch}a{color:var(--teal)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--brass);outline:none}
+@media(max-width:900px){nav.scroll{position:static}}
+.hall{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,48px);align-items:center}
+.hall em{font-style:italic;color:var(--brass);font-family:Fraunces,Georgia,serif;font-size:clamp(22px,2.6vw,30px);display:block;margin:6px 0 18px}
+.vitrine{border:2px solid var(--brass);border-radius:16px;padding:8px;background:linear-gradient(160deg,color-mix(in srgb,var(--brass) 18%,transparent),transparent 60%);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px;padding:0;list-style:none}
+.facts b{display:block;font-family:Fraunces,Georgia,serif;font-size:28px;color:var(--brass)}
+.facts span{font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--brass);color:#16110a;font-weight:600;text-decoration:none;margin:4px 8px 4px 0}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.frise{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:20px;border-top:2px solid var(--brass)}
+.frise div{padding:14px 10px 0 0;position:relative}
+.frise div::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--teal)}
+.frise b{font-family:Fraunces,Georgia,serif;font-size:22px;display:block}.frise span{font-size:14px;color:var(--mute)}
+.salles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:22px}
+.salle{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.salle .where{font-size:14px;color:var(--teal);font-weight:600;margin:6px 0 10px}
+.salle ul{margin:0;padding-left:18px}.salle li{margin-bottom:6px}
+.salle .see{font-size:14px;color:var(--mute);margin-top:10px}
+.galerie{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px;margin-top:22px}
+figure{margin:0}.obs{margin-top:28px;max-width:960px}figcaption{padding:10px 2px 0;font-size:15px;color:var(--mute)}figcaption b{color:var(--ink)}
+.flux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:20px;counter-reset:f}
+.flux div{border-left:3px solid var(--brass);padding:4px 0 4px 14px}
+.flux b{display:block}.flux span{font-size:14px;color:var(--mute)}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:16px}
+.team div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.team span{display:block;color:var(--mute);font-size:14px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(max-width:820px){.hall{grid-template-columns:minmax(0,1fr)}.frise{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px;border-top:0}.frise div{border-top:2px solid var(--brass)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+  <a href="#projet">Le projet</a><a href="#defis">Les 5 défis</a><a href="#videos">Vidéos</a><a href="#coulisses">Coulisses techniques</a><a href="#equipe">L'équipe</a>
+</nav>
+
+<header class="band"><div class="wrap hall">
+  <div>
+    <h1>Tempora</h1>
+    <em>Le Musée du Temps</em>
+    <p class="lede">Bloqué en 2006 avec un prototype temporel endommagé, le joueur traverse quatre époques avec Tiko, son robot compagnon. Il y découvre de vraies innovations, résout des énigmes pour réparer la machine, et rentre en 2046.</p>
+    <p><i>« Pour revenir vers le futur, il faut d'abord comprendre comment on y est arrivé. »</i></p>
+    <a class="btn" href="/#/museum">Jouer</a>
+    <a class="btn alt" href="https://github.com/achour2003/nuitdelinfo2026">Code source</a>
+    <ul class="facts">
+      <li><b>4</b><span>salles, 2006 → 2046</span></li>
+      <li><b>20</b><span>inventions racontées</span></li>
+      <li><b>5</b><span>défis, un seul produit</span></li>
+      <li><b>v0.15</b><span>versions taguées à chaque merge</span></li>
+    </ul>
+  </div>
+  <div class="vitrine"><video src="videos/3-jeu.webm" poster="poster.png" controls muted playsinline preload="metadata" aria-label="Vidéo : visite d'une salle du musée en 3D"></video></div>
+</div></header>
+
+<section class="band" id="projet"><div class="wrap">
+  <h2>Un musée 3D qu'on visite pour rentrer chez soi</h2>
+  <p>Tempora est un jeu d'exploration en 3D jouable dans le navigateur, au clavier et à la souris. Chaque salle couvre une décennie et expose cinq inventions réelles (du smartphone tactile à CRISPR) ou, pour le futur, imaginées à partir de vraies pistes de recherche. Examiner une invention donne un indice de réparation et alimente le carnet du joueur. Pour sortir d'une salle, il réussit un petit examen et un mini-jeu, qui lui rapportent une pièce du prototype.</p>
+  <p>Tiko, le robot compagnon, guide le joueur, réagit à ce qu'il fait et répond à ses questions. Toute l'expérience reste utilisable sans intelligence artificielle, sans son et sans animations.</p>
+  <div class="frise" role="list">
+    <div role="listitem"><b>2006</b><span>Le Monde dans la Poche</span></div>
+    <div role="listitem"><b>2016</b><span>L'Éveil des Machines</span></div>
+    <div role="listitem"><b>2026</b><span>Les Machines Discrètes</span></div>
+    <div role="listitem"><b>2036</b><span>La Maison qui Pense</span></div>
+    <div role="listitem"><b>2046</b><span>Retour</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="defis"><div class="wrap">
+  <h2>Cinq défis, une seule histoire</h2>
+  <p class="lede">Plutôt que cinq projets séparés, chaque défi est une pièce du même musée.</p>
+  <div class="salles">
+    <article class="salle">
+      <h3>Copilote Responsable</h3>
+      <div class="where">Le cerveau de Tiko</div>
+      <ul>
+        <li>Le mode dégradé a été construit en premier : un cerveau scripté répond avec le contenu du musée, sans aucune IA.</li>
+        <li>Aucune clé d'API dans le navigateur : l'IA ne peut être appelée que depuis le backend, à travers un proxy.</li>
+        <li>Réponses courtes, tirées des fiches du musée, et Tiko reste dans le sujet.</li>
+        <li>Utilisable entièrement au clavier, avec des libellés pour les lecteurs d'écran.</li>
+      </ul>
+      <p class="see">À voir dans la vidéo « Parler à Tiko ».</p>
+    </article>
+    <article class="salle">
+      <h3>Mascotte d'antan</h3>
+      <div class="where">Le visage de Tiko</div>
+      <ul>
+        <li>Un robot rétro avec des humeurs (content, inquiet, pensif, fier) et des bips sonores.</li>
+        <li>Il réagit aux actions du joueur : découverte, erreur, blocage.</li>
+        <li>Le joueur garde le contrôle : silence, mode « essentiel », fréquence des messages, voix optionnelle.</li>
+        <li>Ces réglages sont enregistrés dans le navigateur (localStorage) et réappliqués au chargement.</li>
+      </ul>
+      <p class="see">Copilote et Mascotte sont le même robot, vu sous deux angles.</p>
+    </article>
+    <article class="salle">
+      <h3>Casse-site</h3>
+      <div class="where">La borne d'arcade de la salle 1</div>
+      <ul>
+        <li>Un casse-briques où les briques sont des technologies obsolètes.</li>
+        <li>Le gagner libère la bobine chronale, la première pièce du prototype.</li>
+        <li>Le moteur du jeu est séparé de l'affichage, ce qui permet de le tester.</li>
+        <li>Jouable au clavier, et compatible avec la réduction des animations.</li>
+      </ul>
+    </article>
+    <article class="salle">
+      <h3>Un café, deux sucres</h3>
+      <div class="where">L'observabilité du musée</div>
+      <ul>
+        <li>Les erreurs du navigateur sont envoyées au backend, et pas seulement affichées dans la console.</li>
+        <li>Chaque log contient date, composant, niveau, message et contexte ; il est stocké en base et écrit en JSON.</li>
+        <li>Les secrets sont masqués, et les erreurs identiques sont regroupées en incidents avec un diagnostic.</li>
+        <li>Une API d'administration protégée filtre les logs par jours, composant et niveau.</li>
+        <li>Loki et Grafana gardent 7 jours de logs, avec un tableau de bord « Café — erreurs des derniers jours ».</li>
+      </ul>
+      <p class="see">À voir dans la vidéo « Une erreur, du navigateur à Grafana ».</p>
+    </article>
+    <article class="salle">
+      <h3>TPS / Toyota</h3>
+      <div class="where">La chaîne de production du dépôt</div>
+      <ul>
+        <li>Jidoka : la CI arrête la ligne au premier défaut (tests et couverture, gate SonarCloud, gitleaks, CodeQL, Trivy).</li>
+        <li>Juste-à-temps : petites PR liées à une issue, titres Conventional Commits, taille limitée.</li>
+        <li>Heijunka : commits réguliers tout au long de la nuit.</li>
+        <li>Version calculée automatiquement à chaque merge (feat → mineure, fix → correctif), puis déploiement continu sur un cluster k3s.</li>
+        <li>Andon : un label signale un incident et l'équipe s'arrête pour aider.</li>
+      </ul>
+    </article>
+  </div>
+</div></section>
+
+<section class="band" id="videos"><div class="wrap">
+  <h2>Le musée en vidéo</h2>
+  <p class="lede">Enregistrées sur la version déployée.</p>
+  <div class="galerie">
+    <figure><video src="videos/1-accueil.webm" controls muted playsinline preload="metadata" aria-label="Vidéo : la page d'accueil"></video>
+      <figcaption><b>L'accueil.</b> Le pitch, la frise des époques, les salles et le mode d'emploi.</figcaption></figure>
+    <figure><video src="videos/2-cinematique.webm" controls muted playsinline preload="metadata" aria-label="Vidéo : la cinématique d'ouverture"></video>
+      <figcaption><b>La cinématique.</b> L'arrivée en 2006, qu'on fait avancer avec Entrée ou qu'on passe avec Échap.</figcaption></figure>
+    <figure><video src="videos/3-jeu.webm" controls muted playsinline preload="metadata" aria-label="Vidéo : exploration d'une salle"></video>
+      <figcaption><b>La salle 1.</b> Déplacement, examen des inventions, inventaire, carnet de réparation et aide sur les commandes.</figcaption></figure>
+    <figure><video src="videos/4-tiko.webm" controls muted playsinline preload="metadata" aria-label="Vidéo : conversation avec Tiko"></video>
+      <figcaption><b>Parler à Tiko.</b> Une question libre (« Comment marche CRISPR ? »), une question suggérée et un indice.</figcaption></figure>
+  </div>
+  <figure class="obs"><video src="videos/5-observabilite.webm" controls muted playsinline preload="metadata" aria-label="Vidéo : une erreur suivie du navigateur jusqu'à Grafana"></video>
+    <figcaption><b>Une erreur, du navigateur à Grafana.</b> Une erreur JavaScript volontaire est attrapée par le logger du jeu et envoyée au backend (POST /api/logs → 201). Elle apparaît ensuite dans le tableau de bord « Café », filtrée par composant et niveau, puis dans Loki avec sa session, son empreinte, l'URL et le navigateur.</figcaption></figure>
+</div></section>
+
+<section class="band" id="coulisses"><div class="wrap">
+  <h2>Les coulisses techniques</h2>
+  <p>Front en React + Vite + TypeScript avec Babylon.js pour la 3D. Backend Fastify + TypeScript avec SQLite. Code partagé dans <code>/shared</code>. Tests Vitest, avec la couverture envoyée à SonarCloud.</p>
+  <div class="flux">
+    <div><b>1. Issue → branche → PR</b><span>Conventional Commits, « Closes #N », relecture</span></div>
+    <div><b>2. CI</b><span>tests, couverture, Sonar, secrets, vulnérabilités</span></div>
+    <div><b>3. Merge sur main</b><span>version calculée et taguée automatiquement</span></div>
+    <div><b>4. CD</b><span>images étiquetées par leur commit, scannées, publiées sur GHCR</span></div>
+    <div><b>5. Production</b><span>k3s, HTTPS, quotas CPU/RAM, Pod Security « restricted »</span></div>
+    <div><b>6. Observabilité</b><span>logs → Loki, métriques → Prometheus, Grafana</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="equipe"><div class="wrap">
+  <h2>L'équipe « da builders »</h2>
+  <div class="team">
+    <div><b>Amine</b><span>Frontend et 3D</span></div>
+    <div><b>Oussama</b><span>IA et copilote</span></div>
+    <div><b>Abdelhamid</b><span>Backend et observabilité</span></div>
+    <div><b>Achour</b><span>DevOps, CI/CD et infrastructure</span></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Nuit de l'Info 2026 — Tempora, le Musée du Temps. Jeu en ligne : <a href="https://museum.84-46-249-140.sslip.io">museum.84-46-249-140.sslip.io</a></div></footer>
+</body>
+</html>
