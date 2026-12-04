@@ -70,6 +70,10 @@ async function sendFeedback(id, rating, btn) {
   } catch { btn.textContent = "✗"; }
 }
 
+// Conversation memory: the last turns travel with each question.
+const history = [];
+$("era").addEventListener("change", () => (history.length = 0)); // new room, new topic
+
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const q = $("q").value.trim(); if (!q) return;
@@ -79,10 +83,11 @@ $("form").onsubmit = async (e) => {
   try {
     const res = await fetch(base() + "/ai/ask", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: q, era: $("era").value, intent: $("intent").value }),
+      body: JSON.stringify({ question: q, era: $("era").value, intent: $("intent").value, history: history.slice(-6) }),
     });
     const a = await res.json();
     if (!res.ok) { bubble("bot refused", "⚠ " + esc(a.error || "error")); return; }
+    history.push({ role: "player", text: q.slice(0, 500) }, { role: "companion", text: a.answer.slice(0, 500) });
     const ms = Math.round(performance.now() - t0);
     const d = bubble("bot" + (a.source === "refused" ? " refused" : ""), esc(a.answer) +
       `<div class="uncert">${esc(a.uncertainty)}</div>` +
