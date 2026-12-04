@@ -6,6 +6,7 @@ import type { Issue, IssueDetail, LogEntry, LogStats } from '../../shared/types'
 import { buildApp, type AppConfig } from '../src/app';
 import { Database } from '../src/db/database';
 import type { LogService } from '../src/logging/logService';
+import { SCRIPTED_FALLBACK } from '../src/routes/debug';
 
 let app: FastifyInstance;
 let service: LogService;
@@ -170,11 +171,27 @@ describe('live stream', () => {
 });
 
 describe('debug routes (défi D demo)', () => {
-  it('trigger a real db error, and stay hidden unless enabled', async () => {
+  it('trigger real db and AI errors, and stay hidden unless enabled', async () => {
     await start();
     expect((await app.inject({ method: 'GET', url: '/debug/error?kind=db' })).statusCode).toBe(500);
     const [entry] = (await app.inject({ method: 'GET', url: '/logs?component=backend.db' })).json();
     expect(entry.context).toMatchObject({ sql: 'SELECT * FROM table_that_does_not_exist' });
+
+    expect((await app.inject({ method: 'GET', url: '/debug/error?kind=handler' })).statusCode).toBe(500);
+    const [crash] = (await app.inject({ method: 'GET', url: '/logs?component=backend.http&level=error' })).json();
+    expect(crash.message).toBe('Simulated handler crash (debug route)');
+    await app.close();
+
+    await start();
+    const ai = await app.inject({ method: 'GET', url: '/debug/error?kind=ai', headers: { 'x-session-id': 'sess-aidemo' } });
+    // Degraded mode: the player still gets an answer while the error is logged.
+    expect(ai.statusCode).toBe(200);
+    expect(ai.json()).toEqual({ answer: SCRIPTED_FALLBACK, degraded: true });
+    const [aiEntry] = service.logs.trace('sess-aidemo');
+    expect(aiEntry).toMatchObject({ level: 'error', component: 'backend.ai', requestId: ai.headers['x-request-id'] });
+    expect(aiEntry.message).toContain('timed out after 300ms');
+    const aiIssue = service.issues.list().find((issue) => issue.component === 'backend.ai');
+    expect(aiIssue?.diagnosis).toMatchObject({ ruleId: 'ai.timeout', owner: 'Oussama' });
     await app.close();
 
     await start({ enableDebugRoutes: false });

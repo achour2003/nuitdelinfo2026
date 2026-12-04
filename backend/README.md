@@ -35,7 +35,7 @@ Settings come from the environment (see [`.env.example`](.env.example)): `PORT` 
 | `GET /issues/:fingerprint` | Admin. One incident, its latest occurrences and 24 h hourly counts |
 | `PATCH /issues/:fingerprint` | Admin. `{ status?: open\|acknowledged\|resolved, note? }` |
 | `GET /issues/:fingerprint/report` | Admin. Markdown hand-off ticket |
-| `GET /debug/error?kind=handler\|db` | Only with `ENABLE_DEBUG_ROUTES=true`: a real backend error for the demo |
+| `GET /debug/error?kind=handler|db|ai` | Only with `ENABLE_DEBUG_ROUTES=true`: a real error per level for the demo (route, SQL, AI provider timeout answered with the scripted fallback) |
 | `GET /components` | The four repair components |
 | `POST /progress` (or `/progress/:playerId`) | The frontend's state snapshot, judged by the referee: `200 { verdict, findings, player }`, or `409` if refused |
 | `GET /progress/:playerId` | The run as the referee sees it |
