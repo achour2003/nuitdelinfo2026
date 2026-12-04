@@ -14,7 +14,8 @@ spec:
     persistentvolumeclaims: "4"
     requests.storage: 10Gi
     services.loadbalancers: "0"
-    services.nodeports: "0"
+    # Les solvers HTTP-01 de cert-manager (ClusterIssuer partagé) créent un Service NodePort temporaire.
+    services.nodeports: "2"
 ---
 # Valeurs par défaut pour tout conteneur qui oublierait ses requests/limits.
 apiVersion: v1
