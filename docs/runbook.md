@@ -69,27 +69,45 @@ la poster sur Discord. Tout le monde arrête sa feature jusqu'à la résolution.
 
 ## 6. Démo jury du défi D (2 minutes)
 
-Préparer une histoire réaliste (une semaine de logs, une panne « hier », une régression, des tricheurs) :
+**En local**, préparer une histoire réaliste (une semaine de logs, une panne « hier », une régression,
+des tricheurs) :
 ```bash
 cd backend
 DB_PATH=./demo.db npm run demo:seed          # vide puis remplit demo.db : jamais sur la base de prod
 DB_PATH=./demo.db ENABLE_DEBUG_ROUTES=true npm run dev
+cd ../frontend && npm run dev                # le jeu sur http://localhost:5173
 ```
-Ouvrir `http://localhost:3000/admin/logs`, puis, devant le jury :
+Ouvrir `http://localhost:5173/admin/logs` (→ Chronoscope), puis, devant le jury :
 
 1. **« Ça a planté hier »** : la frise montre le pic, l'incident `ChunkLoadError` est marqué *regression*.
    On l'ouvre : cause probable (vieux build après un déploiement), action, responsable (Achour), stack,
    occurrences. `c` → ticket prêt à coller.
-2. **Une erreur en direct, à chaque niveau** — chaque erreur arrive dans la seconde avec un toast cliquable (« New incident » si la panne est inédite, « Regression » si elle revient) :
-   ```bash
-   curl "localhost:3000/debug/error?kind=db"       # SQL : table manquante → backend.db
-   curl "localhost:3000/debug/error?kind=ai"       # API IA qui ne répond pas → backend.ai, le joueur garde une réponse scriptée
-   curl "localhost:3000/debug/error?kind=handler"  # crash de route → backend.http
+2. **Une erreur en direct, à chaque niveau.** Chacune arrive dans la seconde avec un toast cliquable
+   (« New incident » si la panne est inédite, « Regression » si elle revient) :
+   - **frontend** : dans l'onglet du jeu, console du navigateur →
+     `setTimeout(() => { throw new Error('Démo jury : erreur front') })`. (Une exception tapée
+     directement dans la console n'atteint pas `window.onerror` ; dans un `setTimeout`, si.)
+     Elle arrive sous `frontend.runtime`, avec l'URL et la ligne.
+   - **route, base de données, API IA** :
+     ```bash
+     curl "localhost:3000/debug/error?kind=handler"  # crash de route → backend.http
+     curl "localhost:3000/debug/error?kind=db"       # SQL : table manquante → backend.db
+     curl "localhost:3000/debug/error?kind=ai"       # API IA qui ne répond pas → backend.ai ; le joueur garde une réponse scriptée
+     ```
+3. **La retrouver par composant** : clic sur `frontend.runtime` (ou `backend.db`) dans le tableau de santé,
+   vue **Log** (`2`) avec niveau et recherche (`/`), puis clic sur la session → tout ce que ce joueur a vécu,
+   front et back reliés par `requestId`.
+4. **La même erreur dans Grafana** : chaque entrée est aussi écrite en JSON sur stdout, donc dans Loki.
+   Dashboard **« Café — erreurs des derniers jours »**, ou Explore → Loki :
+   ```logql
+   {project="museum"} | json | component="frontend:runtime"
    ```
-   Côté navigateur : toute erreur du jeu (`window.onerror`, promesse rejetée, `ErrorBoundary`) part vers
-   `POST /logs` et arrive sous `frontend.*`.
-3. **Filtrer** : `24h` / `7d`, clic sur un composant du tableau de santé, vue **Log** (`2`) avec niveau et
-   recherche, clic sur une session → tout ce que ce joueur a vécu, front et back reliés par `requestId`.
-4. **Tricheurs** : vue **Players** (`3`), filtre *Blocked* → les coups refusés par l'arbitre et pourquoi.
+   (sur stdout, `backend.db` devient `db` et `frontend.runtime` devient `frontend:runtime`).
+5. **Tricheurs** : vue **Players** (`3`), filtre *Blocked* → les coups refusés par l'arbitre et pourquoi.
 
-`?` affiche tous les raccourcis. En production, `ENABLE_DEBUG_ROUTES` reste à `false`.
+`?` affiche tous les raccourcis.
+
+**En production** : `https://museum.84-46-249-140.sslip.io/admin/logs` ouvre la console, qui demande
+l'`ADMIN_TOKEN` (Secret k8s `museum-backend`, clé `admin-token` : demander à Achour, jamais dans git).
+`ENABLE_DEBUG_ROUTES` reste à `false` : l'erreur en direct se montre côté front (point 2), et les
+incidents réels sont déjà là.
