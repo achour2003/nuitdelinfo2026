@@ -28,6 +28,14 @@ Settings come from the environment (see [`.env.example`](.env.example)): `PORT` 
 | `POST /logs/batch` | `{ sessionId, entries[≤25] }` → 202; also `text/plain` for `navigator.sendBeacon` |
 | `GET /logs` | Admin. Filters: `since`, `until`, `days`, `component`, `level`, `requestId`, `sessionId`, `q`, `limit` |
 | `GET /logs/trace/:sessionId` | Admin. Everything one browser tab did, oldest first |
+| `GET /components` | The four repair components |
+| `POST /progress` (or `/progress/:playerId`) | The frontend's state snapshot, judged by the referee: `200 { verdict, findings, player }`, or `409` if refused |
+| `GET /progress/:playerId` | The run as the referee sees it |
+| `POST /score` | `{ game, era, score, won, durationMs? }`, judged: `201`, or `422` if refused |
+| `GET /score?era=e2006` | Leaderboard: clean rounds only |
+| `GET /players?trust=clean\|suspicious\|blocked` | Admin. Runs, most recent first, with move counts and trust |
+| `GET /players/:playerId` | Admin. One run and its full trace of moves |
+| `GET /anticheat?hours=` | Admin. Players, flagged, blocked, count per rule, recent flagged moves |
 
 ## Errors and logs (défi D)
 
@@ -41,6 +49,55 @@ under `backend.http`, or `backend.db` with the SQL when a query failed. The clie
 
 Every response carries an `x-request-id` header. A well-formed `x-request-id` sent by the
 browser is reused, so a frontend error and the backend's log of the same call can be joined.
+
+## The anti-cheat referee
+
+The browser owns the game (`frontend/src/game/progress.ts`) and syncs its state after every change.
+The referee (`src/game/referee.ts`, pure functions) replays each sync and each Casse-Temps score against
+the rules of that same reducer, and against what it has already seen of the run. Every move is stored, so
+each player has a **trace** (`GET /players/:playerId`).
+
+| Verdict | Meaning | What happens |
+|---|---|---|
+| `rejected` | No click sequence in the game can produce it (devtools, edited `localStorage`, forged request). | Refused (`409` on progress, `422` on score). The run keeps its last legal state. The player is *blocked*. |
+| `suspicious` | Possible but unlikely. | Accepted and flagged. A human could do it, so read the trace before judging. |
+
+| Rule | Verdict | Catches |
+|---|---|---|
+| `jump-without-component` | rejected | In an era without the component of the era before (e.g. straight to 2036). |
+| `component-ahead` | rejected | A component from an era not reached. |
+| `puzzle-without-discoveries` | rejected | A component earned before inspecting 3 exhibits of its era. |
+| `future-exhibit`, `unknown-id` | rejected | Exhibits from later eras; ids that do not exist. |
+| `impossible-score` | rejected | Scores the Casse-Temps engine cannot produce: not a multiple of 10, or above 3,700. |
+| `win-score-too-low` | rejected | A win under 450 points (3 golden bricks + 3 fragments caught). |
+| `wrong-game` | rejected | A Casse-Temps score for a quiz era. |
+| `too-fast` | suspicious | Faster than the fastest plausible human (time per exhibit, puzzle and jump in `shared/catalog.ts`). |
+| `era-skip`, `rollback` | suspicious | Two eras in one sync; progress lost without a restart (old save, two tabs). |
+| `win-not-seen`, `wrong-era` | suspicious | Casse-Temps component claimed with no winning score received; a round in another era. |
+| `no-history` | suspicious | First contact with an advanced run: its past cannot be checked. |
+
+
+Each finding is also a `backend.anticheat` warning in the log and a `museum_anticheat_findings_total{rule,verdict}` count.
+If many players trip the same rule at once, suspect an id mismatch between `shared/catalog.ts` and the frontend's eras, not a wave of cheaters.
+
+## For the team
+
+**Amine (frontend):** the backend already accepts what the frontend sends today (`POST /progress`, `POST /score`, `POST /logs` with any `frontend.<zone>`).
+Two small additions make the referee exact:
+
+```ts
+// lib/api.ts: a stable player id, so two players on the same wifi are never mixed up.
+const PLAYER_KEY = 'museum.player.v1';
+function playerId(): string {
+  let id = localStorage.getItem(PLAYER_KEY);
+  if (!id) { id = `pl-${crypto.randomUUID().slice(0, 12)}`; localStorage.setItem(PLAYER_KEY, id); }
+  return id;
+}
+// in postJson(): headers: { 'Content-Type': 'application/json', 'x-player-id': playerId() }
+```
+
+and send `durationMs` (launch to win) with the Casse-Temps score. Without the header the referee falls back to the session id, then to a hash of IP and user agent.
+A refused sync answers `409` with `{ verdict, findings }`: the existing "could not save" warning is enough; the game keeps working offline.
 
 ## Ops contract (docs/devops.md §5)
 

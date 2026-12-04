@@ -104,3 +104,20 @@ export function countLogEntries(registry: client.Registry, service: LogService):
   });
   service.subscribe(({ entry }) => entries.inc({ level: entry.level, component: stdoutComponent(entry.component) }));
 }
+
+/** museum_anticheat_findings_total{rule,verdict}: moves the referee refused or flagged. */
+export function countRefereeFindings(registry: client.Registry, service: LogService): void {
+  const findings = new client.Counter({
+    name: 'museum_anticheat_findings_total',
+    help: 'Moves the anti-cheat referee refused or flagged, by rule',
+    labelNames: ['rule', 'verdict'] as const,
+    registers: [registry],
+  });
+  service.subscribe(({ entry }) => {
+    const rule = entry.context?.rule;
+    const verdict = entry.context?.verdict;
+    if (entry.component === 'backend.anticheat' && typeof rule === 'string' && typeof verdict === 'string') {
+      findings.inc({ rule, verdict });
+    }
+  });
+}

@@ -4,10 +4,12 @@ import type { Registry } from 'prom-client';
 import { PLAYER_HEADER, REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
 import type { Config } from './config';
 import { DbError, type Database } from './db/database';
+import { RefereeService } from './game/refereeService';
 import { generateRequestId, sessionIdOf } from './http/correlation';
-import { countLogEntries, mirrorToStdout, registerMetrics, stdoutLogger } from './http/ops';
+import { countLogEntries, countRefereeFindings, mirrorToStdout, registerMetrics, stdoutLogger } from './http/ops';
 import { describeError, Logger } from './logging/logger';
 import { LogService } from './logging/logService';
+import { gameRoutes } from './routes/game';
 import { logRoutes } from './routes/logs';
 
 export type AppConfig = Pick<Config, 'corsOrigins'> &
@@ -26,6 +28,7 @@ export interface App {
   metrics: Registry;
   logger: Logger;
   service: LogService;
+  referee: RefereeService;
 }
 
 /** Routes whose duration is not a performance signal. */
@@ -42,6 +45,7 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   if (httpLog) mirrorToStdout(app, service);
   const metrics = registerMetrics(app);
   countLogEntries(metrics, service);
+  countRefereeFindings(metrics, service);
   const slowMs = config.slowRequestMs ?? 1500;
   const admin = { adminToken: config.adminToken, production: config.production };
 
@@ -97,6 +101,8 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   app.get('/health', async () => ({ status: 'ok', time: service.now().toISOString() }));
 
   await app.register(logRoutes, { service, logger, ...admin, clientLogsPerMinute: config.clientLogsPerMinute });
+  const referee = new RefereeService(db, logger, now);
+  await app.register(gameRoutes, { referee, ...admin });
 
-  return { app, metrics, logger, service };
+  return { app, metrics, logger, service, referee };
 }
