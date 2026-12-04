@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { ASK_INTENTS, ERAS, eraOf } from '../../../shared/ai';
+import { ERA_RULES } from '../../../shared/catalog';
+import { COMPONENT, fallbackAnswer, missionState } from '../../src/ai/fallbacks';
+
+describe('fallbackAnswer (degraded mode)', () => {
+  it('answers every era and intent', () => {
+    for (const era of ERAS) {
+      for (const intent of ASK_INTENTS) {
+        expect(fallbackAnswer(intent, era, 'anything').length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('matches the innovation the question names', () => {
+    expect(fallbackAnswer('explain', '2016', 'tell me about AI')).toContain('AlphaGo');
+  });
+
+  it('flags future eras as projections', () => {
+    expect(fallbackAnswer('explain', '2036', 'energy').toLowerCase()).toContain('projection');
+  });
+
+  it('names the era component from the shared catalog', () => {
+    expect(COMPONENT['2006']).toBe('chrono coil');
+    expect(fallbackAnswer('repair', '2036', '')).toContain('fusion cell');
+    expect(missionState('2016').nextStep).toContain('sync crystal');
+  });
+
+  it('hints without solving the puzzle', () => {
+    expect(fallbackAnswer('hint', '2026', '')).toMatch(/exhibits/);
+  });
+});
+
+describe('eraOf', () => {
+  it('maps every catalog era id to a companion era', () => {
+    expect(ERA_RULES.map((rule) => eraOf(rule.id))).toEqual([...ERAS]);
+  });
+});
