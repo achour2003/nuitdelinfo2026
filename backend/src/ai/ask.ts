@@ -1,5 +1,4 @@
 import type { AskRequest, AskResponse, CopilotMeta } from "../../../shared/ai";
-import { aiAvailable, MODEL } from "./client";
 import { FALLBACK_UNCERTAINTY } from "./fallbacks";
 import { AI_UNCERTAINTY } from "./prompt";
 import { retrieve } from "../rag/retriever";
