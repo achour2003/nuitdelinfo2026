@@ -104,7 +104,7 @@ function renderHealth() {
             loadAll();
           },
         },
-        h('span', { class: 'name' }, h('span', { class: `lamp ${c.status}` }), c.component, h('span', { class: 'status-word' }, c.status)),
+        h('span', { class: 'name' }, h('span', { class: `lamp ${c.status}` }), h('span', { class: 'component', title: c.component }, c.component), h('span', { class: 'status-word' }, c.status)),
         h('span', { class: 'numbers' }, numbers),
       ),
     );
