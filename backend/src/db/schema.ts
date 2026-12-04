@@ -65,4 +65,21 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX idx_scores_era ON scores (era, verdict, score DESC);
   `,
+  // 3: incidents, identical errors grouped by fingerprint, with a triage status
+  `
+  CREATE TABLE issues (
+    fingerprint TEXT PRIMARY KEY,
+    component   TEXT    NOT NULL,
+    level       TEXT    NOT NULL,
+    title       TEXT    NOT NULL,
+    first_seen  TEXT    NOT NULL,
+    last_seen   TEXT    NOT NULL,
+    count       INTEGER NOT NULL,
+    status      TEXT    NOT NULL DEFAULT 'open',
+    regressed   INTEGER NOT NULL DEFAULT 0,
+    note        TEXT,
+    resolved_at TEXT
+  );
+  CREATE INDEX idx_issues_last_seen ON issues (last_seen);
+  `,
 ];

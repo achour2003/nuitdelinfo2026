@@ -72,6 +72,10 @@ export class LogStore {
       .map(toEntry);
   }
 
+  latest(fingerprint: string): LogEntry | undefined {
+    return this.query({ fingerprint, limit: 1 })[0];
+  }
+
   /** Deletes entries older than `days`; returns how many. */
   prune(days: number, now: Date): number {
     const cutoff = new Date(now.getTime() - days * DAY_MS).toISOString();
