@@ -1,7 +1,8 @@
 # Self-hosted Langfuse (open-source observability) — sovereign, no external cloud.
 #   docker compose -f docker-compose.langfuse.yml up -d   ->   http://localhost:3030
-# Then create a project, copy the keys into .env (LANGFUSE_* below) and wire the
-# adapter in src/obs/trace.ts (useLangfuse). Until then we trace to local JSONL.
+# Pinned to v2 (single Postgres; v3 needs Clickhouse/Redis/Minio). Keys are
+# auto-provisioned headless via LANGFUSE_INIT_* so no manual signup is needed —
+# they match backend/.env (LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY).
 services:
   langfuse-db:
     image: postgres:16
@@ -13,7 +14,7 @@ services:
       - langfuse-pgdata:/var/lib/postgresql/data
 
   langfuse:
-    image: langfuse/langfuse:latest
+    image: langfuse/langfuse:2
     depends_on:
       - langfuse-db
     ports:
@@ -24,6 +25,15 @@ services:
       NEXTAUTH_SECRET: dev-secret-change-me
       SALT: dev-salt-change-me
       TELEMETRY_ENABLED: "false"
+      LANGFUSE_INIT_ORG_ID: nuitinfo
+      LANGFUSE_INIT_ORG_NAME: NuitInfo
+      LANGFUSE_INIT_PROJECT_ID: copilote
+      LANGFUSE_INIT_PROJECT_NAME: Copilote
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-nuitinfo-public
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-nuitinfo-secret
+      LANGFUSE_INIT_USER_EMAIL: demo@nuitinfo.local
+      LANGFUSE_INIT_USER_NAME: Demo
+      LANGFUSE_INIT_USER_PASSWORD: nuitinfo123
 
 volumes:
   langfuse-pgdata:

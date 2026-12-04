@@ -1,5 +1,7 @@
 import Fastify from "fastify";
 import { registerAiRoutes } from "./routes/ai";
+import { useLangfuse } from "./obs/trace";
+import { makeLangfuseTracer } from "./obs/langfuse";
 
 /**
  * Minimal Fastify boot. Abdelhamid owns the full backend (logging store,
@@ -28,6 +30,13 @@ export function buildServer() {
     return payload;
   });
   app.options("/*", async (_req, reply) => reply.code(204).send());
+
+  // Observability: stream traces to self-hosted Langfuse when configured.
+  const langfuse = makeLangfuseTracer();
+  if (langfuse) {
+    useLangfuse(langfuse);
+    app.log.info("langfuse tracer enabled");
+  }
 
   app.get("/health", async () => ({ ok: true }));
   registerAiRoutes(app, log);
