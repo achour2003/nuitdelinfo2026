@@ -19,6 +19,14 @@ Le namespace applique Pod Security **`restricted`** : pas de `hostPath`, donc pa
 `/var/log/pods`. Alloy lit les logs **via l'API** (`pods/log`) avec un Role limité à `museum` :
 il ne peut **pas** voir les voisins du cluster (`kubectl auth can-i list pods -n softpaw --as=system:serviceaccount:museum:alloy` → `no`).
 
+## Où lancer `kubectl`
+**Sur le VPS de contrôle**, pas sur ton PC : le port de l'API k3s (6443) est fermé par le pare-feu.
+```bash
+ssh root@84.46.249.140
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+```
+Depuis ton PC, un `kubectl` sans kubeconfig tente `localhost:8080` → « connection refused ».
+
 ## Déployer / mettre à jour
 ```bash
 # 1. Une seule fois : identifiants admin de Grafana (jamais dans git)
@@ -37,8 +45,10 @@ Une config modifiée (fichier du repo) change le hash du ConfigMap → le pod co
 
 ## Accès
 - Grafana : **https://grafana.museum.84-46-249-140.sslip.io** (certificat Let's Encrypt)
-- Mot de passe admin :
-  `kubectl -n museum get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d`
+- Mot de passe admin (utilisateur `admin`), depuis ton PC :
+  ```bash
+  ssh root@84.46.249.140 "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n museum get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo"
+  ```
 - Requête Loki du runbook (Explore → Loki) : `{project="museum"} | json | level=~"error|fatal"`
 
 ## Vérifier que tout remonte
