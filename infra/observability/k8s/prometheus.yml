@@ -8,9 +8,9 @@ global:
     env: k3s
 
 scrape_configs:
-  - job_name: backend          # contrat docs/devops.md §5 : GET /metrics sur le port 3000
+  - job_name: backend          # GET /metrics sur le port dédié METRICS_PORT (infra/k8s/backend.yaml)
     static_configs:
-      - targets: ["backend:3000"]
+      - targets: ["backend:9464"]
         labels: { component: backend }
   - job_name: prometheus
     static_configs:
