@@ -35,6 +35,24 @@ describe('stdout logs for Loki (docs/devops.md §5)', () => {
     await app.close();
   });
 
+  it('never prints the admin token of a request url', async () => {
+    const lines: Record<string, unknown>[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(JSON.parse(String(chunk)));
+        done();
+      },
+    });
+    const app = Fastify({ logger: { ...(stdoutLogger('info') as object), stream } });
+    app.get('/logs/stats', async () => ({}));
+    await app.inject({ method: 'GET', url: '/logs/stats?token=s3cret' });
+
+    const incoming = lines.find((line) => line.msg === 'incoming request');
+    expect(incoming).toMatchObject({ req: { method: 'GET', url: '/logs/stats?token=[redacted]' } });
+    expect(JSON.stringify(lines)).not.toContain('s3cret');
+    await app.close();
+  });
+
   it('mirrors every stored entry, frontend errors included, as one line', async () => {
     const lines: Record<string, unknown>[] = [];
     const stream = new Writable({
