@@ -81,7 +81,7 @@ export function setView(name) {
   $('#list-body').setAttribute('aria-labelledby', `tab-${name}`);
   for (const feature of features) if (feature.filters) $(feature.filters).hidden = feature !== next;
   for (const feature of features) feature.render?.();
-  reloadView();
+  void reloadView(); // reports its own failure in a toast
 }
 
 // ---------- Live stream ----------
@@ -119,7 +119,7 @@ function toggleLive() {
   state.live = !state.live;
   if (state.live && state.missed) {
     state.missed = 0;
-    loadAll();
+    void loadAll(); // reports its own failure in a toast
   }
   setLiveState($('#live-toggle').dataset.state !== 'offline');
 }
@@ -159,7 +159,7 @@ function wire() {
       state.hours = Number(button.dataset.hours);
       state.range = null;
       for (const b of document.querySelectorAll('.segmented button')) b.setAttribute('aria-pressed', String(b === button));
-      loadAll();
+      void loadAll(); // reports its own failure in a toast
     });
   }
   for (const tab of document.querySelectorAll('[role="tab"]')) tab.addEventListener('click', () => setView(tab.dataset.view));
