@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { ASK_INTENTS, ERAS, FEEDBACK_RATINGS, type AskRequest, type FeedbackRequest } from '../../../shared/ai';
 import { ask, type AskDeps } from '../ai/ask';
 import { AI_COMPONENT } from '../ai/log';
+import { copiloteMeta } from '../ai/meta';
 import type { AiStatsTracker } from '../mlops/stats';
 
 const text = (maxLength: number) => ({ type: 'string', maxLength });
@@ -68,4 +69,7 @@ export function registerAiRoutes(app: FastifyInstance, deps: AiRouteDeps): void 
 
   // AI calls per player action and ratings, for the "How our copilot works" page.
   app.get('/ai/stats', async () => stats.snapshot());
+
+  // Engine, data sent, known limits and the jury queries, for the same page.
+  app.get('/ai/meta', async () => copiloteMeta(deps.engine.id, stats));
 }

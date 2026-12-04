@@ -67,6 +67,29 @@ export interface FeedbackRequest {
   rating: FeedbackRating;
 }
 
+/** A demo question for the jury, with the behaviour it shows. */
+export interface JuryQuery {
+  label: string;
+  request: AskRequest;
+  /** What a correct companion does with it. */
+  expected: string;
+  /** The trap: no one knows the answer, so the companion must not invent one. */
+  trap?: boolean;
+}
+
+/** Reply of `GET /ai/meta`: the "How our copilot works" page. */
+export interface CopiloteMeta {
+  /** Engine answering now, e.g. `scripted` or `anthropic:<model>`. */
+  engine: string;
+  aiEnabled: boolean;
+  /** Where the player's question goes, in plain words. */
+  dataSent: string;
+  /** Model calls per player action, measured since startup. */
+  callsPerAction: number;
+  knownLimits: string[];
+  juryQueries: JuryQuery[];
+}
+
 /** Reply of `GET /ai/stats`: what the companion cost and how players rated it. */
 export interface AiStats {
   /** Questions the companion answered (one per player action). */
