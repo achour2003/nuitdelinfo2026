@@ -3,6 +3,7 @@ import { Database } from '../src/db/database';
 import { describeError, Logger } from '../src/logging/logger';
 import { LogService } from '../src/logging/logService';
 import { MAX_CONTEXT_CHARS } from '../src/logging/logStore';
+import { RateLimiter } from '../src/logging/rateLimiter';
 
 let now: Date;
 let db: Database;
@@ -122,5 +123,26 @@ describe('describeError', () => {
 
   it('stringifies anything else', () => {
     expect(describeError('oops')).toEqual({ message: 'oops' });
+  });
+});
+
+describe('RateLimiter', () => {
+  it('allows a burst, then refills over time', () => {
+    let clock = 0;
+    const limiter = new RateLimiter(3, 1, () => clock);
+    expect([1, 2, 3].map(() => limiter.take('ip'))).toEqual([true, true, true]);
+    expect(limiter.take('ip')).toBe(false);
+    expect(limiter.take('other')).toBe(true);
+    clock = 2000;
+    expect(limiter.take('ip', 2)).toBe(true);
+    expect(limiter.take('ip')).toBe(false);
+  });
+
+  it('forgets old keys past its limit', () => {
+    const limiter = new RateLimiter(1, 0, () => 0, 2);
+    limiter.take('a');
+    limiter.take('b');
+    limiter.take('c');
+    expect(limiter.take('a')).toBe(true);
   });
 });
