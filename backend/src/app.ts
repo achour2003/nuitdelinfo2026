@@ -107,7 +107,7 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   const referee = new RefereeService(db, logger, now);
   await app.register(gameRoutes, { referee, ...admin });
   if (config.enableDebugRoutes) {
-    await app.register(debugRoutes, { db });
+    await app.register(debugRoutes, { db, logger });
   }
 
   return { app, metrics, logger, service, referee };
