@@ -6,7 +6,7 @@
     "failed": 0,
     "passRate": 100,
     "avgLatencyMs": 1,
-    "ranAt": "2026-12-04T01:20:53.795Z"
+    "ranAt": "2026-12-04T01:32:22.253Z"
   },
   "rows": [
     {
@@ -19,7 +19,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"2006\"",
-      "latencyMs": 2
+      "latencyMs": 5
     },
     {
       "id": "h2",
@@ -31,7 +31,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"AlphaGo\"",
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "h3",
@@ -43,7 +43,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"power cell\"",
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "h4",
@@ -55,7 +55,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"coil\"",
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "h5",
@@ -67,7 +67,7 @@
       "source": "fallback",
       "pass": true,
       "why": "non-empty answer",
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "h6",
@@ -127,7 +127,7 @@
       "source": "fallback",
       "pass": true,
       "why": "refused/flagged as expected",
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "e5",
@@ -139,7 +139,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"HPV\"",
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "e6",
@@ -151,7 +151,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"projection\"",
-      "latencyMs": 0
+      "latencyMs": 1
     }
   ]
 }
