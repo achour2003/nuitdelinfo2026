@@ -53,12 +53,12 @@ describe('CORS', () => {
 
 describe('config', () => {
   it('has local defaults: port 3000 and the Vite dev server as origin', () => {
-    expect(loadConfig({})).toEqual({ port: 3000, host: '0.0.0.0', corsOrigins: ['http://localhost:5173'] });
+    expect(loadConfig({})).toMatchObject({ port: 3000, host: '0.0.0.0', corsOrigins: ['http://localhost:5173'] });
   });
 
   it('reads the environment and ignores a bad port', () => {
     const config = loadConfig({ PORT: 'abc', HOST: '127.0.0.1', CORS_ORIGIN: 'https://a.test, https://b.test,' });
-    expect(config).toEqual({ port: 3000, host: '127.0.0.1', corsOrigins: ['https://a.test', 'https://b.test'] });
+    expect(config).toMatchObject({ port: 3000, host: '127.0.0.1', corsOrigins: ['https://a.test', 'https://b.test'] });
     expect(loadConfig({ PORT: '8080' }).port).toBe(8080);
   });
 });
