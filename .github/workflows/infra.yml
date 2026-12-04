@@ -19,8 +19,8 @@ jobs:
       run:
         working-directory: infra/terraform/github
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate
@@ -32,7 +32,7 @@ jobs:
       run:
         working-directory: infra/ansible
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: pipx install ansible-core && ansible-galaxy collection install -r requirements.yml
       - run: cp inventory.example.ini inventory.ini && cp group_vars/vps.example.yml group_vars/vps.yml
       - run: ansible-playbook -i inventory.ini site.yml --syntax-check
@@ -41,7 +41,7 @@ jobs:
     name: compose + configs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: docker compose config
         run: |
           cp infra/.env.example infra/.env
@@ -61,7 +61,7 @@ jobs:
     name: k8s manifests (kustomize + kubeconform)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Render and validate
         run: |
           [ -d infra/k8s ] || { echo "pas encore de manifests k8s"; exit 0; }
@@ -76,5 +76,5 @@ jobs:
     name: actionlint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.4 -color
