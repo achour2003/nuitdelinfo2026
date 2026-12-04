@@ -46,7 +46,8 @@ and go home. Message: *"To return to the future, you must first understand how y
 2. Branch from fresh `main`: `<type>/<issue#>-<slug>` (e.g. `feat/12-ai-fallbacks`).
 3. Small green **Conventional Commits** (`/kaizen`) — the CI rejects non-conventional subjects.
 4. Open the PR with `/pr`: Conventional title + **`Closes #N`** in the body → the issue closes on merge.
-5. Bump `VERSION` in the PR that delivers (feat → MINOR, fix → PATCH); merging tags `vX.Y.Z`.
+5. **Don't touch `VERSION`**: merging to `main` computes and tags `vX.Y.Z` from the Conventional Commits
+   (feat → MINOR, fix/perf → PATCH). Only a deliberate jump (e.g. `1.0.0`) edits it.
 6. Merge = **rebase-merge only**, after `ci-ok` + `pr-policy` + Sonar gate green and 1 approval.
 7. Before calling a défi "done", run `/defi <letter>` against `docs/defis.md`.
 

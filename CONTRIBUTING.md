@@ -17,6 +17,8 @@ Version courte du standard. Le détail (pourquoi, TPS, contrat d'exploitation) e
    ```
    Types : `feat fix chore docs test refactor ci perf build revert` ·
    Scopes : `copilote mascotte casse-site logs backend frontend 3d shared ci infra obs docs deps`.
+   Le **type fait la version** : au merge, `feat` → MINOR, `fix`/`perf` → PATCH (tag `vX.Y.Z` auto).
+   Ne touche pas au fichier `VERSION`.
 4. **Tests avant de pousser** : `npm test -- --coverage` dans le projet touché.
 5. **PR** (template auto) : titre = Conventional Commit, corps avec **`Closes #12`**.
    ```bash
