@@ -165,7 +165,7 @@ links.openPlayer = openPlayer;
 
 $('#trust-filter').addEventListener('change', (event) => {
   state.trust = event.target.value;
-  reloadView();
+  void reloadView(); // reports its own failure in a toast
 });
 
 register({
