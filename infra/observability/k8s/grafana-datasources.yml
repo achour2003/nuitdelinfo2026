@@ -1,0 +1,17 @@
+# Datasources Grafana sur k3s (mêmes uid que la version Compose → mêmes dashboards).
+# Pas d'Alertmanager ici : le budget du namespace est réservé à l'essentiel.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      maxLines: 5000
