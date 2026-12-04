@@ -26,7 +26,7 @@
         content: |
           APT::Periodic::Update-Package-Lists "1";
           APT::Periodic::Unattended-Upgrade "1";
-        mode: "0644"
+        mode: "0640"
 
     - name: Swap file (évite l'OOM pendant les pulls / builds)
       ansible.builtin.shell: |
@@ -41,18 +41,16 @@
         name: Europe/Paris
 
     # ─────────────── Docker ───────────────
-    - name: Docker apt key
-      ansible.builtin.get_url:
-        url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
-        dest: /etc/apt/keyrings/docker.asc
-        mode: "0644"
-
+    # deb822 : le module télécharge la clé GPG et la pose avec les droits attendus par apt.
     - name: Docker apt repository
-      ansible.builtin.apt_repository:
-        repo: >-
-          deb [arch={{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }} signed-by=/etc/apt/keyrings/docker.asc]
-          https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable
-        filename: docker
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: [deb]
+        uris: "https://download.docker.com/linux/{{ ansible_distribution | lower }}"
+        suites: ["{{ ansible_distribution_release }}"]
+        components: [stable]
+        architectures: ["{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}"]
+        signed_by: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
 
     - name: Docker engine + compose plugin
       ansible.builtin.apt:
@@ -63,7 +61,7 @@
       ansible.builtin.copy:
         dest: /etc/docker/daemon.json
         content: '{"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"3"},"live-restore":true}'
-        mode: "0644"
+        mode: "0640"
       notify: Restart docker
 
     # ─────────────── Utilisateur de déploiement ───────────────
@@ -89,7 +87,7 @@
           KbdInteractiveAuthentication no
           PermitRootLogin prohibit-password
           MaxAuthTries 3
-        mode: "0644"
+        mode: "0600"
       notify: Restart ssh
 
     - name: UFW — SSH
@@ -122,7 +120,7 @@
           enabled = true
           maxretry = 5
           bantime = 1h
-        mode: "0644"
+        mode: "0600"
       notify: Restart fail2ban
 
     # ─────────────── Application ───────────────
