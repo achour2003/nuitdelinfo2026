@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import client from 'prom-client';
 import type { LogComponent } from '../../../shared/types';
 import type { LogService } from '../logging/logService';
+import { redactText } from '../logging/redact';
 
 /**
  * What the infrastructure expects from the backend (docs/devops.md §5):
@@ -15,6 +16,15 @@ export function stdoutLogger(level = 'info'): FastifyServerOptions['logger'] {
     level,
     formatters: { level: (label: string) => ({ level: label }) },
     timestamp: () => `,"time":"${new Date().toISOString()}"`,
+    // Fastify's request lines print the url: never with the admin token from ?token=.
+    serializers: {
+      req: (request: { method?: string; url?: string; host?: string; ip?: string }) => ({
+        method: request.method,
+        url: redactText(request.url ?? ''),
+        host: request.host,
+        remoteAddress: request.ip,
+      }),
+    },
   };
 }
 

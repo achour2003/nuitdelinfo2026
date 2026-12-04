@@ -112,6 +112,11 @@ describe('admin API', () => {
     expect((await app.inject({ method: 'GET', url: '/issues', headers: { 'x-admin-token': 'wrong-key' } })).statusCode).toBe(401);
     expect((await app.inject({ method: 'GET', url: '/issues', headers: { 'x-admin-token': 'brass-key' } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/logs/stats?token=brass-key' })).statusCode).toBe(200);
+    // A rejected admin request is logged, but without its token.
+    expect((await app.inject({ method: 'GET', url: '/issues?status=nope&token=brass-key' })).statusCode).toBe(400);
+    const stored = JSON.stringify(service.logs.query({}, service.now()));
+    expect(stored).toContain('token=[redacted]');
+    expect(stored).not.toContain('brass-key');
     // Ingest stays open: browsers have no token.
     expect((await app.inject({ method: 'POST', url: '/logs', payload: crash })).statusCode).toBe(201);
   });
