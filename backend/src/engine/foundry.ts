@@ -1,8 +1,8 @@
 import { buildCompanionPrompt } from '../ai/prompt';
 import type { AiEngine, GenerateInput, GenerateResult } from './types';
 
-/** Lively but not wild, and short: the output guard keeps 3 sentences anyway. */
-export const GEN = { temperature: 0.6, maxTokens: 160, timeoutMs: 20_000 };
+/** Focused and short (2 short sentences fit in 70 tokens; each token costs ~40 ms); give up fast so the museum card answers instead. */
+export const GEN = { temperature: 0.3, maxTokens: 70, timeoutMs: 8_000 };
 
 /**
  * Phi-4-mini on Microsoft Foundry (OpenAI-compatible chat completions).

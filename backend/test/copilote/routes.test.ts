@@ -21,17 +21,17 @@ describe('POST /ai/ask on the backend app (degraded mode)', () => {
     const res = await post({ question: 'What happened in 2006?', era: '2006' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ source: 'fallback', usedAI: false, calls: 0 });
-    expect(res.json().uncertainty).toContain('offline');
+    expect(res.json().uncertainty).toContain('sans IA');
     expect(res.json().id).toEqual(expect.any(String));
   });
 
   it('greets, refuses off-topic questions and diagnoses the machine', async () => {
-    expect((await post({ question: 'hello', era: '2016' })).json().answer).toMatch(/companion robot/);
+    expect((await post({ question: 'hello', era: '2016' })).json().answer).toMatch(/Tiko/);
     expect((await post({ question: 'best pizza topping?', era: '2006' })).json().source).toBe('refused');
     expect((await post({ question: 'teleportation in 2006?', era: '2006' })).json().source).toBe('refused');
     const history = [{ role: 'player', text: 'hi' }, { role: 'companion', text: 'hello!' }];
     const diagnose = await post({ question: 'and the machine?', era: '2006', intent: 'diagnose', history });
-    expect(diagnose.json().answer).toContain('Power cell');
+    expect(diagnose.json().answer).toContain('Cellule d’énergie');
     expect(log.info).toHaveBeenCalledWith('backend.ai', 'question refused', expect.objectContaining({ reason: 'off_topic' }));
   });
 

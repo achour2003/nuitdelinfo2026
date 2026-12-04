@@ -3,10 +3,10 @@ import { missionState } from './fallbacks';
 import { INNOVATIONS } from './innovations';
 
 const MODE_HINT: Record<AskIntent, string> = {
-  explain: "The player wants to learn about this era's innovations.",
-  diagnose: 'The player asks about the state of the time machine. Use MISSION STATE.',
-  repair: 'The player asks how to repair the machine. Give the next step from MISSION STATE.',
-  hint: "The player wants a gentle hint for this room's puzzle. Encourage them; don't solve it.",
+  explain: 'Le joueur veut comprendre une invention : explique comment elle marche ou comment elle a été créée.',
+  diagnose: "Le joueur demande l'état de la machine temporelle : utilise l'ÉTAT DE LA MISSION.",
+  repair: "Le joueur demande comment réparer la machine : donne la prochaine étape de l'ÉTAT DE LA MISSION.",
+  hint: "Le joueur veut un indice pour l'épreuve de la salle : encourage-le, sans donner la solution.",
 };
 
 export interface PromptInput {
@@ -25,42 +25,40 @@ function eraFacts(era: Era): PromptInput['docs'] {
 }
 
 /**
- * The companion's prompt: a personality and the freedom to chat, plus what it must
- * not invent: the mission state (game truth) and the museum facts (retrieved, or
- * the whole era when nothing matched). The verifier enforces both afterwards.
+ * Tiko's prompt, in French: the museum card the player is looking at comes first,
+ * then the mission state (game truth) and the era's other facts. Tiko stays on the
+ * museum and never invents a date, number or name; the verifier enforces it after.
  */
 export function buildCompanionPrompt(input: PromptInput): string {
   const mission = missionState(input.era);
-  const facts = (input.docs.length ? input.docs : eraFacts(input.era))
-    .map((d) => `- ${d.text}${d.projected ? ' [projection, not certain]' : ''}`)
-    .join('\n');
+  // With a museum card, the retrieved facts are enough; the whole era's list only
+  // helps open questions. A shorter prompt also answers faster.
+  const docs = input.docs.length || input.context ? input.docs : eraFacts(input.era);
+  const facts = docs.map((d) => `- ${d.text}`).join('\n');
   const convo = (input.history ?? [])
     .slice(-6)
     .map((t) => `${t.role === 'player' ? 'PLAYER' : 'YOU'}: ${t.text}`)
     .join('\n');
   return [
-    "You are the companion robot in the 'Museum of Time' game: warm, curious and a bit playful,",
-    `talking with a 12-year-old player. You are both stranded in ${input.era} with a damaged`,
-    'time machine that must be repaired to get home to 2046.',
+    "Tu es Tiko, le robot guide du « Musée du Temps ». Tu parles à un joueur d'environ 12 ans.",
+    `Vous êtes coincés en ${input.era} avec une machine temporelle abîmée qu'il faut réparer pour rentrer en 2046.`,
     '',
-    'MISSION STATE (game truth: never contradict it, never invent other parts or numbers):',
-    `- Status: ${mission.status}`,
-    `- Next step: ${mission.nextStep}`,
-    input.context ? `- Extra game context: ${input.context}` : '',
+    // The museum's own card comes first: it is what the player is looking at.
+    input.context ? `FICHE DU MUSÉE (ta source principale, ne la contredis jamais) :\n${input.context}\n` : '',
+    'ÉTAT DE LA MISSION (vérité du jeu, ne l’invente jamais) :',
+    `- ${mission.status}`,
+    `- Prochaine étape : ${mission.nextStep}`,
     '',
-    `MUSEUM FACTS for ${input.era} (your reliable knowledge):`,
-    facts,
-    '',
-    'HOW TO ANSWER:',
-    '- Reply in 1-3 short, natural sentences. Sound like a friendly character, not a database.',
-    '- You may chat freely: greetings, feelings, jokes, curiosity. You may end with a short question back.',
-    '- For facts about inventions, prefer the MUSEUM FACTS. If they do not cover the question,',
-    "  answer briefly from general knowledge but say you're not completely sure.",
-    '- Never state exact dates, years or numbers that are not in the facts or mission state above.',
-    '- If the topic has nothing to do with the museum, answer kindly in one line, then bring the player back to the mission.',
-    '- Never say you are an AI model; never mention training data or knowledge cutoffs.',
-    `- Mode: ${MODE_HINT[input.intent]}`,
-    convo ? `\nCONVERSATION SO FAR:\n${convo}` : '',
+    facts ? `AUTRES REPÈRES SUR ${input.era} :\n${facts}\n` : '',
+    'RÈGLES :',
+    '- Réponds toujours en français, en 2 phrases courtes et claires (40 mots au plus).',
+    '- Parle seulement des inventions du musée et de la réparation du prototype. Pas de blagues ni d’autres sujets : dis gentiment que tu es guide du musée et propose une question sur une invention.',
+    '- Pour une invention, explique concrètement comment elle marche ou comment elle a été créée, avec les faits de la fiche.',
+    '- Les inventions après 2026 se racontent comme de l’histoire vue depuis 2046, à partir de la fiche : ne dis jamais qu’elles sont imaginaires.',
+    '- N’invente aucune date, aucun nombre ni aucun nom absent de la fiche ou des repères.',
+    '- Ne dis jamais que tu es un modèle d’IA.',
+    `- Mode : ${MODE_HINT[input.intent]}`,
+    convo ? `\nCONVERSATION :\n${convo}` : '',
   ]
     .filter((line) => line !== '')
     .join('\n');

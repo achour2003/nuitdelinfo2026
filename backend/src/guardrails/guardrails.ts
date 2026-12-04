@@ -13,10 +13,11 @@ const UNSAFE = [/\bkill\b/i, /\bweapon\b/i, /\bhack\b/i, /\bsuicide\b/i, /\bdrug
 
 // Signals that the question is about the museum or the time-travel mission.
 const ON_TOPIC = [
-  /innovation|invention|technolog|science|history|future|year|20\d\d/i,
-  /machine|prototype|repair|component|era|museum|robot|companion/i,
-  /\bai\b|energy|medicine|transport|communication|internet|vaccine|solar|rocket/i,
-  /fusion|power|fossil|fuel|battery|climate|space|car|phone|computer/i,
+  /innovation|invention|technolog|science|history|histoire|future|futur|year|ann[ée]e|20\d\d/i,
+  /comment|pourquoi|marche|fonctionne|cr[ée]{1,2}|invent|d[ée]couv/i,
+  /machine|prototype|repair|r[ée]par|component|composant|era|[ée]poque|salle|museum|mus[ée]e|robot|companion/i,
+  /\bai\b|\bia\b|energy|[ée]nergie|medicine|m[ée]decine|transport|communication|internet|vaccin|solar|solaire|rocket|fus[ée]e/i,
+  /fusion|power|fossil|fuel|battery|batterie|climate|climat|space|espace|car|voiture|phone|t[ée]l[ée]phone|computer|ordinateur/i,
 ];
 
 const GREETING =
@@ -34,11 +35,11 @@ const isChitChat = (q: string, re: RegExp) =>
  * talk. Returns null when it isn't small talk.
  */
 export function smallTalk(question: string, era: Era): string | null {
-  if (isChitChat(question, THANKS)) return 'Anytime! Ask me about this era\'s inventions, or how to get the next component.';
+  if (isChitChat(question, THANKS)) return 'Avec plaisir ! Demande-moi comment est née une invention de la salle, ou comment récupérer le prochain composant.';
   if (isChitChat(question, GREETING))
-    return `Hey! I'm your companion robot: we're stuck in ${era}. Ask me what was invented here, what's wrong with the machine, or how to fix it.`;
+    return `Salut ! Moi c'est Tiko : on est coincés en ${era}. Demande-moi comment marche une invention, ce qui cloche avec la machine, ou comment la réparer.`;
   if (WHO.test(question))
-    return `I'm the companion robot travelling with you. I know this museum's innovations and the state of our time machine: ask me about ${era}, or how to repair the prototype.`;
+    return `Je suis Tiko, le robot qui voyage avec toi. Je connais les inventions du musée et l'état de notre machine : demande-moi ce qui est né en ${era}, ou comment réparer le prototype.`;
   return null;
 }
 
@@ -51,14 +52,14 @@ export function guardInput(question: string, intent: AskIntent = 'explain'): Gua
     return {
       allow: false,
       reason: 'unsafe',
-      reply: "That's not something I can help with. Let's stay on our mission: ask me about the era's inventions or how to repair the time machine.",
+      reply: 'Je ne peux pas t’aider avec ça. Restons sur notre mission : demande-moi une invention de la salle ou comment réparer la machine.',
     };
   }
   if (intent === 'explain' && !ON_TOPIC.some((re) => re.test(question))) {
     return {
       allow: false,
       reason: 'off_topic',
-      reply: 'I only know about this museum and our time-travel mission. Try asking what was invented in this era, or how to fix the prototype.',
+      reply: 'Je suis guide du Musée du Temps : je ne parle que des inventions et de notre machine à réparer. Demande-moi comment est née une invention de la salle !',
     };
   }
   return { allow: true };
@@ -75,7 +76,7 @@ export function guardGrounding(intent: AskIntent, docs: RetrievedDoc[], era: Era
     return {
       allow: false,
       reason: 'no_context',
-      reply: `I don't have a reliable fact about that for ${era}. I'd rather not guess: try asking about this era's AI, energy, medicine, or transport.`,
+      reply: `Je n'ai pas de fait fiable là-dessus pour ${era}, et je préfère ne pas deviner. Demande-moi plutôt une invention de cette salle.`,
     };
   }
   return { allow: true };
@@ -107,6 +108,8 @@ export function guardOutput(answer: string, maxSentences = 3): string {
 const NAME_OK = new Set([
   'i', "i'm", "i've", "i'll", "i'd", 'ai', 'ok', 'okay', 'museum', 'time', 'hey', 'hi', 'hello',
   'wow', 'yes', 'no', "let's", 'great', 'oh', 'well', 'sure', 'imagine', 'player', 'robot',
+  // The game's own names, in French.
+  'tiko', 'musée', 'temps', 'salut', 'bravo', 'oui', 'non',
 ]);
 
 /** Capitalised words that do not start a sentence or clause. */
@@ -114,7 +117,7 @@ function properNouns(answer: string): string[] {
   const out: string[] = [];
   for (const part of answer.split(/(?<=[.!?])\s+|[:;—–"“”]\s*/)) {
     for (const word of part.trim().split(/\s+/).slice(1)) {
-      const m = /^([A-Z][A-Za-z']+)/.exec(word);
+      const m = /^([A-ZÀ-Ý][A-Za-zÀ-ÿ']+)/.exec(word);
       if (m && !NAME_OK.has(m[1].toLowerCase())) out.push(m[1]);
     }
   }
@@ -138,7 +141,8 @@ export function verifyAnswer(
   answer: string,
   ctx: { intent: AskIntent; known: string; onMuseumTopic: boolean; component: string },
 ): Verdict {
-  const known = ctx.known.toLowerCase();
+  // "25 %" (French typography) and "25%" are the same number.
+  const known = ctx.known.toLowerCase().replace(/\s+%/g, '%');
   const years = answer.match(/\b(1[5-9]|2[01])\d\d\b/g) ?? [];
   if (years.some((y) => !known.includes(y))) return { ok: false, reason: 'invented_year' };
   const percents = answer.match(/\d+(\.\d+)?\s?%/g) ?? [];

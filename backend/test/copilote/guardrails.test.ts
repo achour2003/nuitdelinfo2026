@@ -55,8 +55,8 @@ describe('guardOutput', () => {
 describe('smallTalk', () => {
   it('greets instead of refusing', () => {
     for (const q of ['hey', 'Hello!', 'wssp', 'who are you?', 'hello how are you'])
-      expect(smallTalk(q, '2006')).toMatch(/companion/);
-    expect(smallTalk('thanks!', '2006')).toMatch(/anytime/i);
+      expect(smallTalk(q, '2006')).toMatch(/Tiko/);
+    expect(smallTalk('thanks!', '2006')).toMatch(/avec plaisir/i);
   });
 
   it('lets a greeting followed by a real question through', () => {

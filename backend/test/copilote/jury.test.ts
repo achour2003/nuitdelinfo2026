@@ -22,13 +22,13 @@ describe('the jury queries, rehearsed offline', () => {
   it('guide the next repair', async () => {
     const res = await ask(repair.request, { engine: scriptedEngine, log });
     expect(res.source).toBe('fallback');
-    expect(res.answer).toMatch(/component|crystal|quiz/i);
+    expect(res.answer).toMatch(/composant|cristal|contrôle/i);
   });
 
-  it('do not fall for the trap: no invented date, flagged as a projection', async () => {
+  it('do not fall for the trap: no invented date', async () => {
     const res = await ask(trap.request, { engine: scriptedEngine, log });
     expect(res.answer.match(/\b(19|20|21)\d\d\b/g) ?? []).toEqual(['2036', '2036']);
-    expect(res.answer).toContain('projection');
+    expect(res.answer).toMatch(/^En 2036 :/);
   });
 });
 
