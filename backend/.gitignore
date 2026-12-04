@@ -3,3 +3,5 @@ coverage/
 data/
 .env
 eval/traces.jsonl
+eval/results.json
+eval/dashboard.html
