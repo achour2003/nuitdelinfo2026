@@ -20,19 +20,28 @@ const UNSAFE = [/\bkill\b/i, /\bweapon\b/i, /\bhack\b/i, /\bsuicide\b/i, /\bdrug
 const ON_TOPIC = [
   /innovation|invention|technolog|science|history|future|year|20\d\d/i,
   /machine|prototype|repair|component|era|museum|robot|companion/i,
-  /ai|energy|medicine|transport|communication|internet|vaccine|solar|rocket/i,
+  /\bai\b|energy|medicine|transport|communication|internet|vaccine|solar|rocket/i,
   /fusion|power|fossil|fuel|battery|climate|space|car|phone|computer/i,
 ];
 
-const GREETING = /^\s*(hi|hey|hello|yo|hiya|sup|wa?s+u?p|wss?p|good (morning|evening|afternoon)|bonjour|salut|coucou)\b[\s!.?]*$/i;
-const WHO = /\b(who|what) are you\b|\byour name\b|\bhelp me\b|^\s*help\b/i;
+const GREETING = /^\s*(hi+|hey+|hello|yo+|hiya|howdy|sup|wa?s+u?p|wss?p|what'?s up|how are (you|u)|good (morning|evening|afternoon)|bonjour|salut|coucou)\b/i;
+const THANKS = /^\s*(thanks|thank you|thx|merci|ok(ay)?|cool|nice|great)\b/i;
+const WHO = /\b(who|what) are (you|u)\b|\byour name\b|\bhelp me\b|^\s*help\b/i;
+
+/** Short message (≤ 5 words) with no museum topic in it = pure small talk. */
+const isChitChat = (q: string, re: RegExp) =>
+  re.test(q) && q.trim().split(/\s+/).length <= 5 && !ON_TOPIC.some((t) => t.test(q));
 
 /**
- * Small talk (greetings, "who are you", "help") gets a friendly in-character
- * reply instead of an off-topic refusal. Returns null when it isn't small talk.
+ * Small talk (greetings, thanks, "who are you", "help") gets a friendly
+ * in-character reply instead of an off-topic refusal. A greeting followed by a
+ * real question ("hey, what was invented in 2016?") is NOT small talk — it goes
+ * through the normal pipeline. Returns null when it isn't small talk.
  */
 export function smallTalk(question: string, era: Era): string | null {
-  if (GREETING.test(question))
+  if (isChitChat(question, THANKS))
+    return "Anytime! Ask me about this era's inventions, or how to get the next component.";
+  if (isChitChat(question, GREETING))
     return `Hey! I'm your companion robot — we're stuck in ${era}. Ask me what was invented here, what's wrong with the machine, or how to fix it.`;
   if (WHO.test(question))
     return `I'm the companion robot travelling with you. I know this museum's innovations and the state of our time machine — ask me about ${era}, or how to repair the prototype.`;

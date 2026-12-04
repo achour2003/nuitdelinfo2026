@@ -27,8 +27,12 @@ describe("guardOutput", () => {
 
 describe("smallTalk + intent-aware topic filter", () => {
   it("greets instead of refusing", () => {
-    for (const q of ["hey", "Hello!", "wssp", "who are you?"]) expect(smallTalk(q, "2006")).toMatch(/companion/);
+    for (const q of ["hey", "Hello!", "wssp", "who are you?", "hey there", "hello how are you", "hi buddy wait"])
+      expect(smallTalk(q, "2006")).toMatch(/companion/);
+    expect(smallTalk("thanks!", "2006")).toMatch(/anytime/i);
     expect(smallTalk("tell me about AI in 2016", "2016")).toBeNull();
+    // greeting + real question -> normal pipeline, not small talk
+    expect(smallTalk("hey, what was invented in 2016?", "2016")).toBeNull();
   });
   it("only applies the topic filter to explain; unsafe is always blocked", () => {
     expect(guardInput("status?", "diagnose").allow).toBe(true);
