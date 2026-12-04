@@ -8,6 +8,9 @@ COPY frontend/package*.json ./frontend/
 WORKDIR /app/frontend
 RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 COPY frontend ./
+# En prod, le navigateur appelle le backend via le préfixe relatif /api (Ingress : /api/* → backend).
+ARG VITE_API_BASE=/api
+ENV VITE_API_BASE=${VITE_API_BASE}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
