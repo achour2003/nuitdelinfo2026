@@ -3,6 +3,7 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Registry } from 'prom-client';
 import { PLAYER_HEADER, REQUEST_HEADER, SESSION_HEADER } from '../../shared/types';
 import type { Config } from './config';
+import { copilote, type CopiloteOptions } from './copilote';
 import { DbError, type Database } from './db/database';
 import { generateRequestId, sessionIdOf } from './http/correlation';
 import { countLogEntries, mirrorToStdout, registerMetrics, stdoutLogger } from './http/ops';
@@ -19,6 +20,8 @@ export interface AppDeps {
   /** JSON logs on stdout (pino): requests, plus every stored entry. Off in tests. */
   httpLog?: boolean;
   now?: () => Date;
+  /** The companion's engine and logger: by default the environment's engine, logging to the store. */
+  copilote?: CopiloteOptions;
 }
 
 export interface App {
@@ -31,7 +34,7 @@ export interface App {
 /** Routes whose duration is not a performance signal. */
 const NOT_TIMED = new Set(['/logs/stream']);
 
-export async function buildApp({ db, config, httpLog = false, now }: AppDeps): Promise<App> {
+export async function buildApp({ db, config, httpLog = false, now, copilote: copiloteOptions = {} }: AppDeps): Promise<App> {
   const service = new LogService(db, now);
   const logger = new Logger(service);
   const app = Fastify({
@@ -97,6 +100,9 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
   app.get('/health', async () => ({ status: 'ok', time: service.now().toISOString() }));
 
   await app.register(logRoutes, { service, logger, ...admin, clientLogsPerMinute: config.clientLogsPerMinute });
+
+  // The companion's brain (défi A): its logs go to the same store as every other component.
+  await app.register(copilote, { log: logger, ...copiloteOptions });
 
   return { app, metrics, logger, service };
 }
