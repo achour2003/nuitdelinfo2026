@@ -121,6 +121,11 @@ C'est ce que l'infra suppose. **Si vous changez l'un de ces points, prévenez Ac
 - `npm test -- --coverage` → Vitest + `coverage/lcov.info`.
 
 ### Règles imposées par l'usine Toyota (vérifiées dans leur repo `Haingue/nuitdelinfo2026`)
+- **Inscription** : équipe **« da builders »**, organisation SonarCloud **`achour2003`**. Le fichier
+  d'appel **`.github/workflows/appeler-tps-challenge.yml`** est la copie exacte du bloc généré par leur
+  bot : **ne jamais le modifier** (son SHA-256 est contrôlé à chaque run → disqualification sinon).
+  Il lit le secret `SONAR_TOKEN` ; la variable `SONAR_ORG=achour2003` sert à notre propre CI.
+  Leaderboard : https://haingue.github.io/nuitdelinfo2026/
 - Chaque dossier avec un `package.json` **et un script `test`** est détecté et testé : `npm ci` puis
   Vitest avec couverture LCOV → **`package-lock.json` commité obligatoire** et `@vitest/coverage-v8`
   **à la même version que `vitest`** dans les `devDependencies`.
