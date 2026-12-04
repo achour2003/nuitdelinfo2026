@@ -1,5 +1,5 @@
 import { useCompanion } from '../companion/CompanionContext';
-import { TikoConversation } from '../companion/TikoConversation';
+import { TikoDialogue } from '../companion/TikoDialogue';
 import { useGame } from '../game/GameContext';
 import { JURY_QUERIES, MODEL_NAME } from './copilotInfo';
 
@@ -115,7 +115,7 @@ export function CopilotPage() {
             </li>
           ))}
         </ol>
-        <TikoConversation variant="page" />
+        <TikoDialogue variant="page" />
       </section>
 
       <section>
