@@ -1,52 +1,41 @@
-# Copilote Responsable (défi A) — local-first AI companion
+# Copilote Responsable (défi A) — run & test
 
-**No external LLM/cloud provider.** Everything runs on-device or self-hosted.
+Model: **Phi-4-mini-instruct on Microsoft Foundry** (open-weight, key server-side only).
+Fallback: deterministic scripted brain (works with AI off / rate-limited / down).
 
-## Architecture
-```
-player question
-      │
-      ▼
-  INPUT guard   (unsafe? off-topic? → graceful refusal)
-      │
-  RAG retrieve  (local TF-IDF over the inventions knowledge DB)
-      │
- GROUNDING guard (no reliable fact → refuse, never hallucinate)
-      │
-   ENGINE.generate   ← pluggable, LOCAL only:
-      │                 • scripted  (always-available floor, no model)
-      │                 • webllm    (production backbone, in-browser)
-  OUTPUT guard   (concise, clean)
-      │
-   trace → JSONL (default) or self-hosted Langfuse
-```
-Files: `src/rag/`, `src/guardrails/`, `src/engine/`, `src/obs/`, pipeline in `src/ai/ask.ts`.
-
-## Response generation
-- **Backbone:** WebLLM in the browser (Qwen2.5-1.5B or Llama-3.2-3B) — see `demo/chatbot.html`.
-- **Backup:** scripted engine (`src/engine/scripted.ts`) — deterministic, zero deps, always works.
-- The browser runs the **same** retrieve+guard logic (mirrored in the demo) for parity.
-
-## Run it
+## Run (3 commands, from `backend/`)
 ```bash
-npm install
-npm test                 # 13 unit tests
-npx tsx eval/run-eval.ts  # real runs → eval/dashboard.html + eval/results.json (12 cases incl. edge)
-npm run dev              # backend on :3001  (GET /ai/meta, /ai/jury ; POST /ai/ask)
+docker compose -f docker-compose.langfuse.yml up -d   # Langfuse on :3030 (~1 min first time)
+npm install && cp .env.example .env                   # then put the real FOUNDRY_KEY in .env
+npm start                                             # backend + UIs on :3001
 ```
-Open `demo/chatbot.html` in a WebGPU browser → chat, switch models, run the **bake-off**
-(both models × edge cases) which exports `webllm-runs.json` in the dashboard schema.
 
-## Observability (Langfuse, self-hosted)
+## Use it
+| What | URL |
+|---|---|
+| **Chat with the companion** (era/intent, 👍/👎) | http://localhost:3001/ui/companion |
+| Live MLOps metrics | http://localhost:3001/ui/ops |
+| Offline eval results | http://localhost:3001/ui/dashboard |
+| **Langfuse** (traces + feedback scores) | http://localhost:3030 — `demo@nuitinfo.local` / `nuitinfo123` |
+| Transparency data (défi A page) | http://localhost:3001/ai/meta |
+
+## Test it
 ```bash
-docker compose -f docker-compose.langfuse.yml up -d   # http://localhost:3030
+npm test                         # 36 unit/route tests (offline)
+npx tsx eval/run-eval.ts         # offline eval -> /ui/dashboard
+npx tsx eval/live-smoke.ts       # 9 real calls to Phi (happy + edge + trap), fills Langfuse
 ```
-Default is a local JSONL tracer (`eval/traces.jsonl`); flip to Langfuse via `useLangfuse()` in `src/obs/trace.ts`.
 
-## Why Langfuse over LangSmith
-LangSmith is closed-source + cloud (reintroduces an external dependency). Langfuse is
-open-source and self-hostable — the only choice consistent with "no external provider".
+## Pipeline (`src/ai/ask.ts`)
+input guard (unsafe/off-topic) → RAG retrieve (`src/rag`) → grounding guard (no fact → refuse)
+→ route (only `explain` hits the model; diagnose/repair/hint stay deterministic)
+→ generate → output guard (≤2 sentences) → **groundedness check** (answer must overlap
+retrieved facts, else the verified answer is served) → trace (JSONL + Langfuse).
 
-## Model choice (data-driven)
-Locked after the bake-off in `demo/chatbot.html`: compare Qwen-1.5B vs Llama-3.2-3B on
-the same edge cases, pick on latency + answer quality for the target laptops.
+## Known limits / gotchas
+- Foundry deployment: **10 requests/min** — over that, answers fall back to scripted (no crash).
+- This deployment **ignores the system role**; grounding is sent in the user turn (`engine/foundry.ts`).
+- Engine by env: `FOUNDRY_*` > `OLLAMA_URL` (self-host, same open model family) > scripted.
+- Rotate the Foundry key after the event (it was shared in chat).
+
+MLOps loop details: see `MLOPS.md`.
