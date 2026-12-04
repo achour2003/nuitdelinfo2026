@@ -20,6 +20,8 @@ describe('Chronoscope console files', () => {
 
     expect((await get('/admin/logs')).body).toContain('Chronoscope');
     expect((await get('/admin')).headers.location).toBe('admin/');
+    expect((await get('/admin/console.js')).headers['content-type']).toContain('javascript');
+    expect((await get('/admin/js/core.js')).headers['content-type']).toContain('javascript');
     expect((await get('/admin/css/base.css')).headers['content-type']).toContain('css');
     expect((await get('/admin/favicon.svg')).headers['content-type']).toContain('svg');
     expect((await get('/admin/..%2Fsrc%2Fserver.ts')).statusCode).toBe(404);
@@ -31,6 +33,7 @@ describe('Chronoscope console files', () => {
   it('serves only console assets, found when the app starts', () => {
     const files = consoleFiles(ADMIN);
     expect(files.get('index.html')).toContain('text/html');
+    expect(files.get('js/core.js')).toContain('javascript');
     expect([...files.keys()].every((path) => /\.(html|css|js|svg)$/.test(path))).toBe(true);
     expect(consoleFiles(new URL('./no-such-dir/', ADMIN)).size).toBe(0);
   });
