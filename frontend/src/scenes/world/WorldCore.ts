@@ -24,6 +24,7 @@ import {
   type AssetContainer,
   type Mesh,
   type ParticleSystem,
+  Matrix,
 } from '@babylonjs/core';
 import type { Mood } from '../../companion/reactions';
 import type { Innovation, SceneId } from '../../game/types';
@@ -96,7 +97,7 @@ export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: 
   return lines;
 }
 
-export type TikoMode = 'follow' | 'orbit' | 'approach' | 'hold';
+export type TikoMode = 'follow' | 'orbit' | 'approach' | 'hold' | 'talk';
 
 /** Engine, camera, room shell, characters and per-frame behaviour. Rooms and cinematics build on it. */
 export class WorldCore {
@@ -428,6 +429,31 @@ export class WorldCore {
     this.hands.prototype.setCharge(count, count < 4);
   }
 
+  /** Dialogue mode: bring Tiko in front of the player (first person only). */
+  setTikoTalking(on: boolean): void {
+    if (this.thirdPerson) return;
+    if (on) this.tikoMode = 'talk';
+    else if (this.tikoMode === 'talk') this.tikoMode = 'follow';
+  }
+
+  /**
+   * Where Tiko's face is on screen, in CSS pixels of the canvas, for the comic bubble.
+   * `visible` is false when he is behind the camera or off screen.
+   */
+  tikoScreenPoint(): { x: number; y: number; visible: boolean } {
+    const head = this.tiko.root.getAbsolutePosition().add(new Vector3(0, 0.1, 0));
+    const w = this.engine.getRenderWidth();
+    const h = this.engine.getRenderHeight();
+    const p = Vector3.Project(head, Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(w, h));
+    const canvas = this.engine.getRenderingCanvas();
+    const sx = canvas && w ? canvas.clientWidth / w : 1;
+    const sy = canvas && h ? canvas.clientHeight / h : 1;
+    const x = p.x * sx;
+    const y = p.y * sy;
+    const visible = p.z > 0 && p.z < 1 && x > 0 && y > 0 && (!canvas || (x < canvas.clientWidth && y < canvas.clientHeight));
+    return { x, y, visible };
+  }
+
   setTikoMood(mood: Mood): void {
     this.tiko.setMood(mood);
   }
@@ -514,6 +540,15 @@ export class WorldCore {
       this.orbitAngle += dt * (this.reducedMotion ? 0.4 : 1.1);
       target = HUMAN_POS.add(new Vector3(Math.cos(this.orbitAngle) * 1.4, 1.55 + Math.sin(time * 1.7) * 0.15, Math.sin(this.orbitAngle) * 1.4));
       face = HUMAN_POS.add(new Vector3(0, 1.5, 0));
+    } else if (this.tikoMode === 'talk') {
+      // Dialogue: Tiko floats in front of the player, a little to the right, at eye level.
+      const fwd = cam.getDirection(Vector3.Forward());
+      fwd.y = 0;
+      fwd.normalize();
+      const right = new Vector3(fwd.z, 0, -fwd.x);
+      target = cam.position.add(fwd.scale(1.75)).add(right.scale(0.55));
+      target.y = cam.position.y - 0.12;
+      face = cam.position;
     } else if (this.tikoMode === 'follow') {
       const fwd = cam.getDirection(Vector3.Forward());
       fwd.y = 0;
