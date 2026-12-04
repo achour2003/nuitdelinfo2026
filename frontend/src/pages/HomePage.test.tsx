@@ -11,7 +11,7 @@ describe('HomePage', () => {
     renderWithProviders(<HomePage />);
     expect(screen.getByRole('heading', { level: 1, name: /Tempora/ })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Essayer/ })[0]).toHaveAttribute('href', '#/museum');
-    expect(screen.getByText(/il faut d'abord comprendre comment on y est arrivé/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Les salles du musée' })).toBeInTheDocument();
     expect(screen.getByText('piège')).toBeInTheDocument();
   });
 

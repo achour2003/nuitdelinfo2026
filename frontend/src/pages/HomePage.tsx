@@ -1,8 +1,6 @@
 import { useCompanion } from '../companion/CompanionContext';
-import { Tiko } from '../companion/Tiko';
 import { ERAS } from '../game/eras';
 import { useGame } from '../game/GameContext';
-import { useReducedMotion } from '../lib/useReducedMotion';
 import { visualFor } from '../scenes/eraConfig';
 import { Icon } from '../ui/Icon';
 import { JURY_QUERIES } from './copilotInfo';
@@ -10,7 +8,6 @@ import { JURY_QUERIES } from './copilotInfo';
 export function HomePage() {
   const { progress, era, dispatch } = useGame();
   const companion = useCompanion();
-  const reducedMotion = useReducedMotion();
   const started = progress.phase !== 'intro' || progress.discovered.length > 0;
   const continuing = started && progress.phase !== 'finished';
 
@@ -62,7 +59,6 @@ export function HomePage() {
           <p className="hero__ticket">
             <span><Icon name="clock" size={15} /> ≈ 15 min</span>
             <span><Icon name="keyboard" size={17} /> Clavier &amp; souris</span>
-            <span>Sans inscription</span>
           </p>
         </div>
         <div className="hero__route" aria-hidden="true">2006 <i /> 2046</div>
@@ -82,12 +78,11 @@ export function HomePage() {
               <li key={e.id} className={`room-card ${done ? 'room-card--done' : ''}`} style={{ '--era': v.accent, '--era-bg': v.css } as React.CSSProperties}>
                 <div className="room-card__art" aria-hidden="true">
                   <img src={`${import.meta.env.BASE_URL}art/${e.id}.webp`} alt="" loading="lazy" width="762" height="506" />
-                  <span>{e.startYear}</span>
+                  <span>{e.label}</span>
                 </div>
                 <div className="room-card__body">
                   <p className="room-card__kicker">
-                    {e.label} · {e.years}
-                    {e.puzzle === 'breakout' && <span className="tag tag--arcade">Arcade</span>}
+                    {e.years}
                     {e.startYear >= 2026 && <span className="tag tag--spec">Futur imaginé</span>}
                   </p>
                   <h3>{e.name}</h3>
@@ -103,9 +98,6 @@ export function HomePage() {
       </section>
 
       <section id="tiko" className="section tiko-section" aria-labelledby="copilot-title">
-        <div className="tiko-section__mascot" aria-hidden="true">
-          <Tiko mood="thinking" size={150} animated={!reducedMotion} />
-        </div>
         <div>
           <p className="eyebrow">Ton guide</p>
           <h2 id="copilot-title" className="section__title">
@@ -134,16 +126,6 @@ export function HomePage() {
       </section>
 
       <footer className="footer">
-        <span className="footer__ornament" aria-hidden="true">
-          ✦
-        </span>
-        <blockquote className="footer__quote">
-          <p>« Pour revenir vers le futur, il faut d'abord comprendre comment on y est arrivé. »</p>
-        </blockquote>
-        <a className="btn btn--brass btn--hero" href="#/museum">
-          <span>{continuing ? 'Reprendre le voyage' : 'Essayer Tempora'}</span>
-          <span aria-hidden="true">→</span>
-        </a>
         <p className="footer__meta">
           Tempora · Le Musée du Temps — Nuit de l'Info 2026 · Modèles 3D CC0 Poly Haven · <a href="#/copilot">Transparence IA</a>
         </p>

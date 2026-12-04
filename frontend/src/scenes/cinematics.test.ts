@@ -12,7 +12,7 @@ describe('cinematics', () => {
     expect(totalDuration(ENDING)).toBeLessThan(40_000);
   });
 
-  it('carries the central message', () => {
-    expect([...INTRO, ...ENDING].some((l) => /comprendre comment on y/.test(l.text))).toBe(true);
+  it('ends with a line about keeping the repair notes', () => {
+    expect(ENDING.some((l) => /laisse le carnet/.test(l.text))).toBe(true);
   });
 });
