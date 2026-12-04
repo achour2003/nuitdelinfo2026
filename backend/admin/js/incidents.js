@@ -143,7 +143,8 @@ function renderDetail() {
     setView('log');
   };
 
-  $('#detail').replaceChildren(
+  // replaceChildren() prints null as the text "null": optional blocks are filtered out first.
+  const blocks = [
     h(
       'div',
       { class: 'detail-head' },
@@ -205,7 +206,8 @@ function renderDetail() {
       ),
     ),
     block('Admin note', null, h('form', { class: 'note-form', onsubmit: saveNote }, note, h('button', { type: 'submit', class: 'ghost' }, 'Save'))),
-  );
+  ];
+  $('#detail').replaceChildren(...blocks.filter(Boolean));
 }
 
 async function setStatus(status) {
