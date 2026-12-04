@@ -1,7 +1,6 @@
 import { Soundscape } from './ui/Soundscape';
 import { Suspense, lazy } from 'react';
 import { CompanionProvider } from './companion/CompanionContext';
-import { CompanionPanel } from './companion/CompanionPanel';
 import { GameProvider } from './game/GameContext';
 import { useHashRoute } from './lib/useHashRoute';
 import { CopilotPage } from './pages/CopilotPage';
@@ -30,7 +29,6 @@ export function App() {
           ) : route === 'copilot' ? <CopilotPage /> : <HomePage />}
         </ErrorBoundary>
         <ErrorBoundary name="companion">
-          <CompanionPanel />
           <Soundscape />
         </ErrorBoundary>
       </CompanionProvider>

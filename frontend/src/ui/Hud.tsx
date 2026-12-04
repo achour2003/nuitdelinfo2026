@@ -8,20 +8,16 @@ export function Hud({
   discoveredHere,
   objective,
   onCarnet,
-  liteMode,
   onList,
   onHelp,
-  onToggleLite,
 }: {
   era: Era;
   progress: Progress;
   discoveredHere: number;
   objective: string;
   onCarnet: () => void;
-  liteMode: boolean;
   onList: () => void;
   onHelp: () => void;
-  onToggleLite: () => void;
 }) {
   const pct = Math.min(100, (discoveredHere / era.exhibits.length) * 100);
   return (
@@ -65,9 +61,6 @@ export function Hud({
           </button>
           <button type="button" className="glass" onClick={onHelp}>
             Commandes <kbd>?</kbd>
-          </button>
-          <button type="button" className="glass" onClick={onToggleLite} aria-pressed={liteMode}>
-            {liteMode ? 'Vue 3D' : 'Vue 2.5D'}
           </button>
           <a href="#/" className="btn glass">
             Accueil

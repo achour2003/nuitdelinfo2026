@@ -14,6 +14,7 @@ import { CinematicOverlay } from '../scenes/CinematicOverlay';
 import { ENDING, INTRO, type WorldCue } from '../scenes/cinematics';
 import { ARCADE_ID, MACHINE_ID, visualFor } from '../scenes/eraConfig';
 import { LiteRoom } from '../scenes/LiteRoom';
+import { TikoConversation } from '../companion/TikoConversation';
 
 import type { MuseumWorld, SceneSpec } from '../scenes/MuseumWorld';
 import { useCinematic } from '../scenes/useCinematic';
@@ -43,7 +44,8 @@ export function MuseumPage() {
   const worldRef = useRef<MuseumWorld | null>(null);
   const [worldReady,setWorldReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(() => !window.WebGLRenderingContext && !window.WebGL2RenderingContext);
-  const lite = progress.liteMode || webglFailed;
+  // 2.5D only as an automatic fallback when WebGL is unavailable (no manual toggle).
+  const lite = webglFailed;
   const [displayScene, setDisplayScene] = useState<SceneId>(() => initialScene(progress.phase, era.id));
   const displaySceneRef = useRef(displayScene);
   displaySceneRef.current = displayScene;
@@ -145,6 +147,7 @@ export function MuseumPage() {
     showList || showSecret ||
     showHelp ||
     showCarnet ||
+    companion.conversationOpen ||
     progress.phase === 'arcade' ||
     progress.phase === 'exam' ||
     progress.phase === 'jumping' ||
@@ -304,6 +307,8 @@ export function MuseumPage() {
           ? focusId === SECRET_ID ? "Ouvrir l’archive" : `Examiner : ${findExhibit(focusId)?.title ?? ''}`
           : null;
   const exhibit = openExhibit ? findExhibit(openExhibit) : undefined;
+  /** The invention under the crosshair, if any: what a question to Tiko is about. */
+  const aimedExhibit = focusId && findExhibit(focusId) ? focusId : undefined;
   const sceneEra = ERAS.find((e) => e.id === displayScene);
   const fx = cine.line?.fx;
 
@@ -329,6 +334,12 @@ export function MuseumPage() {
         {!lite && !blocked && focusLabel && (
           <p className={`focus-prompt ${focusId === ARCADE_ID ? 'focus-prompt--arcade' : ''}`} role="status">
             <kbd>E</kbd> {focusLabel}
+            {aimedExhibit && (
+              <>
+                <span className="focus-prompt__sep" aria-hidden="true" />
+                <kbd>T</kbd> Demander à Tiko
+              </>
+            )}
           </p>
         )}
       </div>
@@ -340,14 +351,12 @@ export function MuseumPage() {
           discoveredHere={discoveredHere}
           objective={hintFor(progress, era)}
           onCarnet={() => setShowCarnet(true)}
-          liteMode={lite}
           onList={() => setShowList(true)}
           onHelp={() => setShowHelp(true)}
-          onToggleLite={() => {
-            if (webglFailed && lite) return;
-            dispatch({ type: 'SET_LITE', enabled: !progress.liteMode });
-          }}
         />
+      )}
+      {!cineLines && !jump && progress.phase === 'explore' && !openExhibit && !showList && !showHelp && !showCarnet && !showSecret && (
+        <TikoConversation subjectId={companion.conversationOpen ? companion.focusExhibit : aimedExhibit} />
       )}
 
       {fx && <WarpOverlay key={`${cine.index}-${fx}`} mode={fx} reducedMotion={reducedMotion} />}
