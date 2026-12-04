@@ -1,0 +1,30 @@
+# Prometheus sur k3s : scrape seulement les services du namespace museum (pas d'accès au cluster).
+# Version Compose (avec node-exporter, cAdvisor, blackbox) : infra/observability/prometheus/prometheus.yml.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    project: museum
+    env: k3s
+
+scrape_configs:
+  - job_name: backend          # contrat docs/devops.md §5 : GET /metrics sur le port 3000
+    static_configs:
+      - targets: ["backend:3000"]
+        labels: { component: backend }
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: { component: prometheus }
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]
+        labels: { component: loki }
+  - job_name: alloy
+    static_configs:
+      - targets: ["alloy:12345"]
+        labels: { component: alloy }
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+        labels: { component: grafana }
