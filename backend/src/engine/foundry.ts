@@ -1,4 +1,4 @@
-import { buildGroundedSystem } from "../ai/prompt";
+import { companionPrompt, GEN } from "./prompting";
 import type { AiEngine, GenerateInput, GenerateResult } from "./types";
 
 /**
@@ -16,17 +16,17 @@ export function makeFoundryEngine(url: string, key: string, model: string): AiEn
   return {
     id: `foundry:${model}`,
     async generate(input: GenerateInput): Promise<GenerateResult> {
-      // This deployment IGNORES the system role (verified live), so the grounding
-      // instructions + retrieved facts travel inside the user turn.
-      const prompt = `${buildGroundedSystem(input.era, input.docs)}\n\nQUESTION: ${input.question}`;
+      // This deployment IGNORES the system role (verified live), so the persona,
+      // mission state, facts and recent chat travel inside the user turn.
+      const prompt = `${companionPrompt(input)}\n\nPLAYER: ${input.question}\nYOU:`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "api-key": key },
         body: JSON.stringify({
           model,
           messages: [{ role: "user", content: prompt }],
-          temperature: 0.2,
-          max_tokens: 120,
+          temperature: GEN.temperature,
+          max_tokens: GEN.maxTokens,
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

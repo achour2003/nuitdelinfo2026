@@ -1,13 +1,14 @@
 import type { AskIntent, Era } from "../../../shared/ai";
 import type { RetrievedDoc } from "../rag/retriever";
+import type { Turn } from "../ai/prompt";
 
 /**
- * Pluggable generation engine. The pipeline (retrieve -> guard -> generate)
- * never knows which engine answered, so we can swap drivers per deployment:
- *   - "scripted"  : deterministic authored answers (always-available floor)
- *   - "webllm"    : local in-browser model (production backbone) — frontend
- *   - (future)    : any other LOCAL runtime behind this same interface
- * No cloud providers. Ever.
+ * Pluggable generation engine. The pipeline (guard -> retrieve -> generate ->
+ * verify) never knows which engine answered, so we can swap drivers per
+ * deployment via env:
+ *   - "scripted" : deterministic authored answers (always-available floor)
+ *   - "foundry"  : Phi-4-mini on Microsoft Foundry (current live engine)
+ *   - "ollama"   : the same open-weight model self-hosted
  */
 export interface GenerateInput {
   question: string;
@@ -15,6 +16,8 @@ export interface GenerateInput {
   intent: AskIntent;
   docs: RetrievedDoc[];
   context?: string;
+  /** Last few chat turns, so the companion can hold a conversation. */
+  history?: Turn[];
 }
 
 export interface GenerateResult {

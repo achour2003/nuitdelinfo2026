@@ -22,6 +22,14 @@ export interface AskRequest {
   intent?: AskIntent;
   /** Optional game context (components earned, current puzzle, etc.). */
   context?: string;
+  /** Optional last chat turns (max 6 used) so the companion keeps the thread. */
+  history?: ChatTurn[];
+}
+
+/** One line of the player <-> companion conversation. */
+export interface ChatTurn {
+  role: "player" | "companion";
+  text: string;
 }
 
 /** Where an answer came from — the jury can verify degraded mode with this. */

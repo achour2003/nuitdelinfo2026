@@ -30,19 +30,32 @@ function explain(era: Era, question: string): string {
 }
 
 /** Scripted repair ladder — one component earned per era. */
-const REPAIR_STEPS: Record<Era, string> = {
+export const REPAIR_STEPS: Record<Era, string> = {
   "2006": "The capacitor is fried. Win the museum mini-game to recover the first component.",
   "2016": "We need the stabiliser coil. Solve this era's puzzle to earn it.",
   "2026": "The guidance chip is loose — clear the challenge here to lock in the third component.",
   "2036": "Last piece: the temporal core. One more puzzle and we can jump home to 2046.",
 };
 
-const DIAGNOSE: Record<Era, string> = {
+/** The component the player must earn in each era (game truth). */
+export const COMPONENT: Record<Era, string> = {
+  "2006": "capacitor",
+  "2016": "stabiliser coil",
+  "2026": "guidance chip",
+  "2036": "temporal core",
+};
+
+export const DIAGNOSE: Record<Era, string> = {
   "2006": "Prototype status: badly damaged, stuck in 2006. Power cell at 25%. We can't jump yet.",
   "2016": "One component restored. The jump field is unstable but holding. Keep going.",
   "2026": "Two of four components in. The core is warming up — halfway home.",
   "2036": "Three components in. One more and the time core reaches jump energy.",
 };
+
+/** Game truth handed to the model so it can phrase it, never invent it. */
+export function missionState(era: Era): { status: string; nextStep: string } {
+  return { status: DIAGNOSE[era], nextStep: REPAIR_STEPS[era] };
+}
 
 function hint(era: Era): string {
   return `Look around the ${era} room for anything that lights up or reacts — that's usually where the puzzle hides. Take your time.`;

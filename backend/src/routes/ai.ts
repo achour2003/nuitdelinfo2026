@@ -20,6 +20,19 @@ function validate(body: unknown): string | null {
     return `era must be one of ${ERAS.join(", ")}`;
   if (b.intent !== undefined && !VALID_INTENTS.includes(b.intent as string))
     return `intent must be one of ${VALID_INTENTS.join(", ")}`;
+  if (b.history !== undefined) {
+    if (!Array.isArray(b.history) || b.history.length > 20) return "history must be an array (max 20)";
+    const bad = b.history.some((t: unknown) => {
+      const turn = t as { role?: unknown; text?: unknown } | null;
+      return (
+        !turn ||
+        (turn.role !== "player" && turn.role !== "companion") ||
+        typeof turn.text !== "string" ||
+        turn.text.length > 500
+      );
+    });
+    if (bad) return "history items must be { role: player|companion, text <= 500 chars }";
+  }
   return null;
 }
 

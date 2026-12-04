@@ -1,4 +1,4 @@
-import { buildGroundedSystem } from "../ai/prompt";
+import { companionPrompt, GEN } from "./prompting";
 import type { AiEngine, GenerateInput, GenerateResult } from "./types";
 
 /**
@@ -15,7 +15,7 @@ export function makeOllamaEngine(url: string, model: string): AiEngine {
   return {
     id: `ollama:${model}`,
     async generate(input: GenerateInput): Promise<GenerateResult> {
-      const system = buildGroundedSystem(input.era, input.docs);
+      const system = companionPrompt(input);
       const res = await fetch(`${base}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -26,7 +26,7 @@ export function makeOllamaEngine(url: string, model: string): AiEngine {
             { role: "system", content: system },
             { role: "user", content: input.question },
           ],
-          options: { temperature: 0.3, num_predict: 160 },
+          options: { temperature: GEN.temperature, num_predict: GEN.maxTokens },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
