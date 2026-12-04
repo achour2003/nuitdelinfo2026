@@ -1,3 +1,4 @@
+import { trimRing } from './ring';
 /**
  * Core of the 3D museum: engine, first-person camera, room shell, repair station,
  * characters (tester, Tiko, hands) and per-frame behaviour. Rooms and cinematics build on it.
@@ -16,6 +17,7 @@ import {
   Scene,
   ShadowGenerator,
   StandardMaterial,
+  Texture,
   TransformNode,
   UniversalCamera,
   Vector3,
@@ -47,7 +49,7 @@ import {
 } from './characters';
 import { ARCADE_ID } from './decor';
 import { Effects } from './effects';
-import { drawArcadeScreen, glowDot, type FloorKind } from './textures';
+import { dialInlay, drawArcadeScreen, glowDot, type FloorKind } from './textures';
 
 export interface SceneSpec {
   id: SceneId;
@@ -117,7 +119,7 @@ export class WorldCore {
   protected readonly wallMat: StandardMaterial;
   protected readonly ceilMat: StandardMaterial;
   protected readonly trimMat: StandardMaterial;
-  protected readonly floorTex: Partial<Record<FloorKind, DynamicTexture>> = {};
+  protected readonly floorTex: Partial<Record<FloorKind, Texture>> = {};
   protected readonly effects: Effects;
   protected pipeline: DefaultRenderingPipeline | null = null;
   protected visual: EraVisual;
@@ -155,6 +157,9 @@ export class WorldCore {
   protected shakeOffset = new Vector3();
   protected redAlert = false;
   protected ringSpeed = 0.3;
+  private overlayOpen = false;
+  private lastBackdropFrame = 0;
+  setOverlayOpen(open: boolean) { this.overlayOpen = open; }
   protected frame = 0;
   protected bobPhase = 0;
   protected lastCamPos = new Vector3();
@@ -166,9 +171,10 @@ export class WorldCore {
     this.canvas = canvas;
     this.events = events;
     this.reducedMotion = reducedMotion;
-    this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false }, true);
+    this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, limitDeviceRatio: 1.25 }, true);
     this.scene = new Scene(this.engine);
     this.scene.collisionsEnabled = true;
+    this.scene.skipPointerMovePicking = true;
     this.scene.setRenderingAutoClearDepthStencil(1, true, true, false);
     this.mats = new MaterialBank(this.scene);
     this.visual = visualFor('home2046');
@@ -200,11 +206,7 @@ export class WorldCore {
       this.pipeline.bloomThreshold = 0.7;
       this.pipeline.bloomWeight = 0.3;
       this.pipeline.bloomKernel = 64;
-      this.pipeline.chromaticAberrationEnabled = true;
-      this.pipeline.chromaticAberration.aberrationAmount = 0;
-      this.pipeline.grainEnabled = true;
-      this.pipeline.grain.intensity = 0;
-      this.pipeline.grain.animated = true;
+      // Film grain and colour separation only run during the jump shot.
     } catch (err) {
       this.pipeline = null;
       events.onError(err, 'render-pipeline');
@@ -266,6 +268,9 @@ export class WorldCore {
 
     this.engine.runRenderLoop(() => {
       try {
+        const now = performance.now();
+        if (document.hidden || (this.overlayOpen && now - this.lastBackdropFrame < 180)) return;
+        this.lastBackdropFrame = now;
         this.scene.render();
       } catch (err) {
         this.engine.stopRenderLoop();
@@ -336,6 +341,15 @@ export class WorldCore {
     const root = new TransformNode('machine', this.scene);
     root.position.set(...MACHINE_POS);
     this.machine = root;
+    const inlay = MeshBuilder.CreateGround('station-inlay', {width:8, height:8}, this.scene);
+    inlay.parent = root;
+    inlay.position.y = .016;
+    inlay.isPickable = false;
+    const engraving = new StandardMaterial('engraved-brass', this.scene);
+    engraving.diffuseTexture = dialInlay(this.scene);
+    engraving.useAlphaFromDiffuseTexture = true;
+    engraving.specularColor = Color3.Black();
+    inlay.material = engraving;
     const tag = (m: Mesh) => {
       m.parent = root;
       m.metadata = { interactId: MACHINE_ID };
@@ -346,11 +360,17 @@ export class WorldCore {
     dais.position.y = 0.15;
     dais.material = this.mats.get('#2a3142');
     dais.checkCollisions = true;
-    const step = MeshBuilder.CreateTorus('daisRing', { diameter: 3, thickness: 0.05, tessellation: 64 }, this.scene);
+    const step = trimRing('daisRing', { diameter: 3, thickness: 0.05, tessellation: 64 }, this.scene);
     step.parent = root;
     step.position.y = 0.3;
     step.material = this.mats.get('#5ef2e0', 0.9);
     this.glowOn(step);
+    const bronze = this.mats.get('#b08855');
+    for (const [diameter, height, y] of [[2.74,.09,.34],[1.16,.13,.43],[.58,.13,1.46]]) {
+      const bezel = tag(MeshBuilder.CreateCylinder('station-bezel',{diameter,height,tessellation:64},this.scene));
+      bezel.position.y = y;
+      bezel.material = bronze;
+    }
     const pillar = tag(MeshBuilder.CreateCylinder('pillar', { diameterTop: 0.35, diameterBottom: 0.75, height: 1.2, tessellation: 32 }, this.scene));
     pillar.position.y = 0.9;
     pillar.material = this.mats.get('#4a5568');
@@ -360,12 +380,23 @@ export class WorldCore {
     this.machineCore.material = new StandardMaterial('coreMat', this.scene);
     this.glowOn(this.machineCore);
     [1.8, 1.4, 1.0].forEach((d, i) => {
-      const ring = tag(MeshBuilder.CreateTorus(`ring${i}`, { diameter: d, thickness: 0.05, tessellation: 64 }, this.scene));
+      const ring = tag(trimRing(`ring${i}`, { diameter: d, thickness: 0.05, tessellation: 64 }, this.scene));
       ring.position.y = 1.95;
       ring.rotation.x = 0.6 * (i + 1);
       ring.material = new StandardMaterial(`ringMat${i}`, this.scene);
       this.glowOn(ring);
       this.machineRings.push(ring);
+      const rim = trimRing('brass-rim', {diameter:d+.085,thickness:.055,tessellation:64},this.scene);
+      rim.parent = ring;
+      rim.material = bronze;
+      rim.metadata = { interactId: MACHINE_ID };
+      for (const sign of [-1,1]) {
+        const bearing = MeshBuilder.CreateSphere('bearing',{diameter:.14,segments:12},this.scene);
+        bearing.parent = ring;
+        bearing.position.x = sign * d/2;
+        bearing.material = bronze;
+        bearing.metadata = { interactId: MACHINE_ID };
+      }
     });
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -436,12 +467,12 @@ export class WorldCore {
     this.machineRings.forEach((r, i) => (r.rotation.y += dt * this.ringSpeed * (i % 2 ? -1 : 1) * motion));
     this.machineCore.rotation.y += dt * 0.8 * motion;
     if (this.frame % 20 === 0) this.blinkers.forEach((b) => b.setEnabled(Math.random() > 0.3));
-    if (this.arcadeTex && this.frame % 3 === 0) drawArcadeScreen(this.arcadeTex, time, this.arcadeLocked);
+    if (this.arcadeTex && this.frame % 8 === 0) drawArcadeScreen(this.arcadeTex, time, this.arcadeLocked);
     if (this.redAlert) this.machineLight.intensity = 0.7 + 0.6 * Math.sin(time * Math.PI * 4); // ≤ 2 Hz
     this.effects.update(dt);
     this.human.prototype.spin(dt);
     this.hands.prototype.spin(dt);
-    this.human.update(time, this.tiko.root.position);
+    if (this.thirdPerson) this.human.update(time, this.tiko.root.position);
     this.updateTiko(dt, time);
 
     // Camera shake as a reversible offset (never drifts)
@@ -587,11 +618,13 @@ export class WorldCore {
   }
 
   protected moveCamera(to: Vector3, look: Vector3, ms: number): Promise<void> {
+    const generation = this.sceneGen;
     const from = this.camera.position.clone();
     const lookFrom = this.lookTarget?.clone() ?? this.camera.getTarget().clone();
     this.lookTarget = lookFrom.clone();
     return this.tween(this.reducedMotion ? Math.min(ms, 400) : ms, (t) => {
       const k = easeInOut(t);
+      if (this.sceneGen !== generation) return;
       this.camera.position.copyFrom(Vector3.Lerp(from, to, k));
       this.lookTarget = Vector3.Lerp(lookFrom, look, k);
     });
