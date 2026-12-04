@@ -77,6 +77,7 @@ export function setView(name) {
   if (!next) return;
   if (previous !== next) previous?.leave?.();
   state.view = name;
+  state.cursor = -1; // a new list starts at its top
   for (const tab of document.querySelectorAll('[role="tab"]')) tab.setAttribute('aria-selected', String(tab.dataset.view === name));
   $('#list-body').setAttribute('aria-labelledby', `tab-${name}`);
   for (const feature of features) if (feature.filters) $(feature.filters).hidden = feature !== next;
