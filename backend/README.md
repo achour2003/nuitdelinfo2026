@@ -26,6 +26,7 @@ Settings come from the environment (see [`.env.example`](.env.example)): `PORT` 
 | `GET /metrics` | Prometheus metrics; 404 when the request came through the proxy (`X-Forwarded-For`) |
 | `POST /logs` | One browser error `{ level, component: 'frontend[.zone]', message, context?, timestamp? }` → 201 |
 | `POST /logs/batch` | `{ sessionId, entries[≤25] }` → 202; also `text/plain` for `navigator.sendBeacon` |
+| `GET /admin/` | Chronoscope, the incident console (`/admin/logs` opens it too) |
 | `GET /logs` | Admin. Filters: `since`, `until`, `days`, `component`, `level`, `requestId`, `sessionId`, `q`, `limit` |
 | `GET /logs/trace/:sessionId` | Admin. Everything one browser tab did, oldest first |
 | `GET /logs/stats?hours=` | Admin. Timeline buckets, spikes, component health, open incidents |

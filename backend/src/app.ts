@@ -9,6 +9,7 @@ import { generateRequestId, sessionIdOf } from './http/correlation';
 import { countLogEntries, countRefereeFindings, mirrorToStdout, registerMetrics, stdoutLogger } from './http/ops';
 import { describeError, Logger } from './logging/logger';
 import { LogService } from './logging/logService';
+import { adminRoutes } from './routes/admin';
 import { debugRoutes } from './routes/debug';
 import { gameRoutes } from './routes/game';
 import { issueRoutes } from './routes/issues';
@@ -104,6 +105,7 @@ export async function buildApp({ db, config, httpLog = false, now }: AppDeps): P
 
   await app.register(logRoutes, { service, logger, ...admin, clientLogsPerMinute: config.clientLogsPerMinute });
   await app.register(issueRoutes, { service, logger, ...admin });
+  await app.register(adminRoutes);
   const referee = new RefereeService(db, logger, now);
   await app.register(gameRoutes, { referee, ...admin });
   if (config.enableDebugRoutes) {
