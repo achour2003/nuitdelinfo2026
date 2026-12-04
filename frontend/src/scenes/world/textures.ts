@@ -36,25 +36,39 @@ export function glowDot(scene: Scene): DynamicTexture {
 
 export type FloorKind = 'tiles' | 'wood' | 'grid' | 'marble';
 
-export function floorTexture(scene: Scene, kind: FloorKind): DynamicTexture {
+/** Brass clock engraving surrounding the repair station. */
+export function dialInlay(scene: Scene): DynamicTexture {
+  return make(scene, 'station-inlay', 768, 768, (ctx, w) => {
+    ctx.translate(w / 2, w / 2);
+    ctx.strokeStyle = '#d1ac75';
+    for (const r of [285, 298, 353, 359]) {
+      ctx.lineWidth = r === 353 ? 4 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#edd7aa';
+    ctx.font = '22px Georgia, serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 60; i++) {
+      const major = i % 5 === 0;
+      ctx.lineWidth = major ? 3 : 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -350);
+      ctx.lineTo(0, major ? -333 : -342);
+      ctx.stroke();
+      if (major) ctx.fillText(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i / 5], 0, -305);
+      ctx.rotate(Math.PI / 30);
+    }
+  }, true);
+}
+
+export function floorTexture(scene: Scene, kind: FloorKind): Texture {
+  if (kind === 'wood' || kind === 'marble') {
+    return new Texture(`${import.meta.env.BASE_URL}art/floor-${kind}.webp`, scene);
+  }
   const tex = make(scene, `floor-${kind}`, 512, 512, (ctx, w, h) => {
-    if (kind === 'wood') {
-      for (let i = 0; i < 8; i++) {
-        const tone = 160 + ((i * 37) % 50);
-        ctx.fillStyle = `rgb(${tone},${tone * 0.72},${tone * 0.48})`;
-        ctx.fillRect(0, i * 64, w, 64);
-        ctx.strokeStyle = 'rgba(60,35,15,0.35)';
-        for (let k = 0; k < 9; k++) {
-          ctx.beginPath();
-          ctx.moveTo(0, i * 64 + 6 + k * 6);
-          ctx.bezierCurveTo(w * 0.3, i * 64 + k * 7, w * 0.6, i * 64 + 12 + k * 5, w, i * 64 + 4 + k * 6);
-          ctx.stroke();
-        }
-        ctx.fillStyle = 'rgba(40,20,5,0.6)';
-        ctx.fillRect(0, i * 64, w, 2);
-        ctx.fillRect(((i * 173) % 400) + 40, i * 64, 2, 64);
-      }
-    } else if (kind === 'grid') {
+    if (kind === 'grid') {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#fff';
@@ -67,19 +81,6 @@ export function floorTexture(scene: Scene, kind: FloorKind): DynamicTexture {
         ctx.lineTo(w, i);
         ctx.stroke();
       }
-    } else if (kind === 'marble') {
-      ctx.fillStyle = '#f3f4f6';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(120,130,150,0.25)';
-      ctx.lineWidth = 2;
-      for (let k = 0; k < 14; k++) {
-        ctx.beginPath();
-        ctx.moveTo(0, (k * 97) % h);
-        ctx.bezierCurveTo(w * 0.3, ((k * 53) % h) + 30, w * 0.7, ((k * 131) % h) - 20, w, (k * 71) % h);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-      ctx.strokeRect(0, 0, w, h);
     } else {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);

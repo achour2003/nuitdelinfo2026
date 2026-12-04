@@ -22,7 +22,14 @@ export class MuseumWorld extends WorldRooms {
     this.redAlert = color === '#ff4040';
     this.machineLight.diffuse = Color3.FromHexString(color);
     if (this.reducedMotion) return;
+    if (this.pipeline) {
+      this.pipeline.chromaticAberrationEnabled = true;
+      this.pipeline.grainEnabled = true;
+      this.pipeline.grain.animated = true;
+    }
+    const generation = this.sceneGen;
     await this.tween(ms, (t) => {
+      if (generation !== this.sceneGen) return;
       this.shake = t * 0.07;
       if (this.pipeline) {
         this.pipeline.chromaticAberration.aberrationAmount = t * 110;
@@ -36,8 +43,8 @@ export class MuseumWorld extends WorldRooms {
     this.redAlert = false;
     this.shake = 0;
     if (this.pipeline) {
-      this.pipeline.chromaticAberration.aberrationAmount = 0;
-      this.pipeline.grain.intensity = 0;
+      this.pipeline.chromaticAberrationEnabled = false;
+      this.pipeline.grainEnabled = false;
       this.pipeline.bloomWeight = 0.3;
     }
     this.setMachineColor(Color3.FromHexString(this.visual.accent));
@@ -54,9 +61,9 @@ export class MuseumWorld extends WorldRooms {
   protected async teleport(spec: SceneSpec, thirdPersonAfter: boolean): Promise<void> {
     const at = this.protoWorldPos();
     const colors = ['#ffffff', '#5ef2e0', '#ff4fa3', '#ffe066', '#7aa2ff'];
-    this.effects.burst(at, { count: 2500, colors: ['#ffffff', '#5ef2e0'], power: [2, 9], life: [0.5, 1.6], size: [0.02, 0.12], radius: 0.15 });
+    this.effects.burst(at, { count: 640, colors: ['#ffffff', '#5ef2e0'], power: [2, 9], life: [0.5, 1.6], size: [0.02, 0.12], radius: 0.15 });
     this.effects.burst(at, { count: 600, colors: ['#ff4fa3', '#ffe066'], power: [1, 5], life: [0.6, 1.8], size: [0.03, 0.1] });
-    this.effects.glitchCubes(at, 70, colors);
+    this.effects.glitchCubes(at, 18, colors);
     const peak = this.reducedMotion ? 2.2 : 9;
     if (this.pipeline && !this.reducedMotion) this.pipeline.bloomEnabled = true;
     await this.tween(this.reducedMotion ? 900 : 650, (t) => {
@@ -81,7 +88,7 @@ export class MuseumWorld extends WorldRooms {
       this.snapTiko();
     }
     const arrival = this.thirdPerson ? HUMAN_POS.add(new Vector3(0, 1.2, 0)) : this.camera.position.add(this.camera.getDirection(Vector3.Forward()).scale(2));
-    this.effects.burst(arrival, { count: 900, colors: ['#ffffff', '#5ef2e0'], power: [0.3, 2.5], life: [0.8, 2.2], size: [0.02, 0.08], radius: 1.2 });
+    this.effects.burst(arrival, { count: 300, colors: ['#ffffff', '#5ef2e0'], power: [0.3, 2.5], life: [0.8, 2.2], size: [0.02, 0.08], radius: 1.2 });
     this.effects.burst(this.tiko.root.position, { count: 250, colors: ['#ffe066', '#ffffff'], power: [0.5, 2], life: [0.4, 1], size: [0.02, 0.06] });
     await this.tween(this.reducedMotion ? 700 : 1400, (t) => {
       this.setExposure(peak + (1.1 - peak) * easeInOut(t));

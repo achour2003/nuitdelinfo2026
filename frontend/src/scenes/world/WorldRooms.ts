@@ -1,3 +1,4 @@
+import { trimRing } from './ring';
 /**
  * Era rooms on top of the core: decor, inventions on pedestals, museum banners
  * and CC0 glTF props (loaded lazily, skipped if missing).
@@ -27,7 +28,6 @@ import {
   visualFor,
   type EraVisual,
 } from '../eraConfig';
-import '@babylonjs/loaders/glTF';
 import { MaterialBank, buildModel } from '../exhibitModels';
 import { ARCADE_ID, buildDecor } from './decor';
 
@@ -65,11 +65,14 @@ export class WorldRooms extends WorldCore {
     tex.vScale = kind === 'wood' ? 4 : 8;
     this.floorMat.diffuseTexture = kind === 'grid' ? null : tex;
     this.floorMat.emissiveTexture = kind === 'grid' ? tex : null;
-    this.floorMat.diffuseColor = Color3.FromHexString(v.floor);
+    const floorTint = Color3.FromHexString(v.floor);
+    this.floorMat.diffuseColor = kind === 'grid' ? floorTint : Color3.Lerp(floorTint, Color3.White(), .55);
     this.floorMat.emissiveColor = kind === 'grid' ? accent.scale(0.22) : Color3.Black();
     this.floorMat.specularColor = new Color3(0.2, 0.2, 0.2);
     this.wallMat.diffuseColor = Color3.FromHexString(v.wall);
     this.ceilMat.diffuseColor = Color3.FromHexString(v.ceiling);
+    this.ceilMat.specularColor = Color3.Black();
+    this.wallMat.specularColor = new Color3(.06, .06, .06);
     this.trimMat.diffuseColor = Color3.FromHexString(v.trim);
     this.trimMat.emissiveColor = Color3.FromHexString(v.trim).scale(0.55);
 
@@ -183,6 +186,7 @@ export class WorldRooms extends WorldCore {
     mat.specularColor = Color3.Black();
     const plane = MeshBuilder.CreatePlane(name, { width: w, height: h }, this.scene);
     plane.material = mat;
+    plane.onDisposeObservable.addOnce(() => mat.dispose(false, true));
     plane.parent = this.eraRoot;
     plane.isPickable = false;
     return plane;
@@ -238,6 +242,31 @@ export class WorldRooms extends WorldCore {
     group.position.set(sx, 0, sz);
     group.rotation.y = Math.atan2(sx - MACHINE_POS[0], sz - MACHINE_POS[2]);
 
+    const fieldColors = { Communication:'#7cbfe0', Médecine:'#6ed3b2', IA:'#bb9ae8', Transport:'#efaa75', Environnement:'#91c87c', Énergie:'#ebc95e', Science:'#74d7d4' };
+    const fieldColor = fieldColors[x.field];
+    const sides = this.visual.style === 'retro' ? 48 : this.visual.style === 'modern' ? 4 : 6;
+    const platform = MeshBuilder.CreateCylinder('gallery-island', { diameter: 4.65, height: .065, tessellation: sides }, this.scene);
+    platform.parent = group;
+    platform.position.y = .035;
+    platform.material = mats.get(this.visual.style === 'retro' ? '#3d3932' : '#273642');
+    platform.receiveShadows = true;
+    const border = trimRing('domain-inlay', {diameter:4.15,thickness:.025,tessellation:sides},this.scene);
+    border.parent = group; border.position.y = .078;
+    border.material = mats.get(fieldColor,.42);
+    const sign = this.textPlane('domain-sign',3.3,.78,(ctx,w,h)=>{
+      ctx.fillStyle = '#101d24'; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = fieldColor; ctx.fillRect(0,0,14,h);
+      ctx.font = '600 38px sans-serif'; ctx.fillText(x.year,48,61);
+      ctx.font = '600 88px Georgia'; ctx.fillText(x.field,44,h-42);
+      ctx.strokeStyle = fieldColor; ctx.lineWidth = 3;
+      for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(w-88,h/2,24+j*19,0,Math.PI*2);ctx.stroke();}
+    });
+    sign.parent=group; sign.position.set(0,2.95,1.8);
+    for(const side of [-1,1]) {
+      const rail=MeshBuilder.CreateBox('bay-fin',{width:.09,height:3.34,depth:.17},this.scene);
+      rail.parent=group; rail.position.set(side*1.7,1.67,1.8); rail.material=mats.get(fieldColor,.12);
+    }
+
     const pedestal = MeshBuilder.CreateCylinder(`ped-${x.id}`, { diameterTop: 1.4, diameterBottom: 1.6, height: 1.0, tessellation: 48 }, this.scene);
     pedestal.parent = group;
     pedestal.position.y = 0.5;
@@ -246,17 +275,21 @@ export class WorldRooms extends WorldCore {
     pedestal.receiveShadows = true;
     this.shadows.addShadowCaster(pedestal);
     this.outlines.set(x.id, pedestal);
-    const ring = MeshBuilder.CreateTorus(`pedRing-${x.id}`, { diameter: 1.42, thickness: 0.035, tessellation: 64 }, this.scene);
+    for (const [diameter, height, y] of [[1.76,.10,.055],[1.51,.045,.22],[1.50,.09,1.025]]) {
+      const molding = MeshBuilder.CreateCylinder('plinth-molding', {diameter,height,tessellation:48},this.scene);
+      molding.parent = group;
+      molding.position.y = y;
+      molding.material = mats.get('#ae8b5f');
+    }
+    const ring = trimRing(`pedRing-${x.id}`, { diameter: 1.42, thickness: 0.035, tessellation: 64 }, this.scene);
     ring.parent = group;
-    ring.position.y = 1.0;
+    ring.position.y = 1.08;
     ring.material = mats.get(accent, 0.8);
     this.glowOn(ring);
     const glass = MeshBuilder.CreateCylinder(`glass-${x.id}`, { diameter: 1.25, height: 1.35, tessellation: 48 }, this.scene);
     glass.parent = group;
     glass.position.y = 1.68;
-    const gm = new StandardMaterial(`glassMat-${x.id}`, this.scene);
-    gm.diffuseColor = Color3.FromHexString('#bfe6ff');
-    gm.alpha = 0.09;
+    const gm = mats.get('#bfe6ff', 0, .065);
     gm.specularPower = 128;
     gm.backFaceCulling = false;
     glass.material = gm;
@@ -283,13 +316,12 @@ export class WorldRooms extends WorldCore {
         .slice(0, 2)
         .forEach((l, i) => ctx.fillText(l, 44, 92 + i * 72));
       ctx.font = '44px sans-serif';
-      ctx.fillStyle = '#f6ad55';
-      ctx.fillText(`${x.year} · ${x.field}`, 44, H - 60);
+      ctx.fillStyle = accent;
+      ctx.fillText(`${x.year} · ${x.field}`, 44, H - 65);
       if (x.speculative) {
         ctx.fillStyle = '#ed64a6';
         ctx.font = 'bold 34px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('FUTUR IMAGINÉ', W - 30, H - 60);
+        ctx.fillText('FUTUR IMAGINÉ', 44, H - 18);
       }
     });
     plaque.parent = group;
@@ -305,6 +337,7 @@ export class WorldRooms extends WorldCore {
     this.markers.set(x.id, marker);
 
     group.getChildMeshes().forEach((m: AbstractMesh) => {
+      if (m === platform || m === border || m === sign || m.name === 'bay-fin') { m.isPickable = false; return; }
       m.metadata = { ...(m.metadata ?? {}), interactId: x.id };
     });
   }

@@ -6,7 +6,9 @@ import {
   Color3,
   MeshBuilder,
   StandardMaterial,
+  Texture,
   TransformNode,
+  Vector3,
   type DynamicTexture,
   type Mesh,
   type Scene,
@@ -15,7 +17,7 @@ import type { Innovation } from '../../game/types';
 import type { EraVisual } from '../eraConfig';
 import { ROOM_HALF, ROOM_HEIGHT } from '../eraConfig';
 import type { MaterialBank } from '../exhibitModels';
-import { arcadeScreenTexture, marqueeTexture, posterTexture, screenTexture, skyline } from './textures';
+import { arcadeScreenTexture, marqueeTexture, posterTexture, screenTexture } from './textures';
 
 export { ARCADE_ID } from '../eraConfig';
 import { ARCADE_ID } from '../eraConfig';
@@ -66,7 +68,7 @@ class Kit {
   }
 
   /** Textured plane on a wall. side: 'left' | 'right' | 'back' | 'front'. */
-  wallArt(side: 'left' | 'right' | 'back' | 'front', along: number, y: number, w: number, h: number, tex: DynamicTexture, glow = 0.85): Mesh {
+  wallArt(side: 'left' | 'right' | 'back' | 'front', along: number, y: number, w: number, h: number, tex: Texture, glow = 0.85): Mesh {
     const p = MeshBuilder.CreatePlane('art', { width: w, height: h }, this.c.scene);
     p.parent = this.c.root;
     const mat = new StandardMaterial('artMat', this.c.scene);
@@ -75,6 +77,7 @@ class Kit {
     mat.emissiveColor = new Color3(glow, glow, glow);
     mat.specularColor = Color3.Black();
     p.material = mat;
+    p.onDisposeObservable.addOnce(() => mat.dispose(false, true));
     p.isPickable = false;
     if (side === 'left') {
       p.position.set(-W, y, along);
@@ -92,7 +95,7 @@ class Kit {
     const frame = MeshBuilder.CreatePlane('frame', { width: w + 0.16, height: h + 0.16 }, this.c.scene);
     frame.parent = p;
     frame.position.z = 0.01;
-    frame.material = this.c.mats.get('#1b1b1b');
+    frame.material = this.c.mats.get('#ad8c59');
     frame.isPickable = false;
     return p;
   }
@@ -178,6 +181,46 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
   const k = new Kit(c);
   const { v } = c;
   const H = ROOM_HEIGHT;
+  if (v.style !== 'home') {
+    const trim = v.style === 'retro' ? '#876b47' : '#60727d';
+    const panel = v.style === 'retro' ? '#473b35' : '#293341';
+    const ornament = {collide:false, cast:false};
+    for (const x of [-7.8, 7.8]) {
+      const vista = new Texture(`${import.meta.env.BASE_URL}art/window-${v.id}.webp`,c.scene);
+      k.wallArt('back', x, 3.45, 6.7, 3.6, vista, .8);
+      k.box(6.96,.14,.4,x,1.58,W-.15,trim,0,ornament);
+    }
+    // Recessed wall panels and ceiling ribs continue the gallery around the player.
+    for (const side of [-1,1]) {
+      k.box(25.5,1.10,.10,0,.55,side*(W-.05),panel,0,ornament);
+      k.box(.10,1.10,25.5,side*(W-.05),.55,0,panel,0,ornament);
+      k.box(25.5,.075,.18,0,1.13,side*(W-.10),trim,0,ornament);
+      k.box(.18,.075,25.5,side*(W-.10),1.13,0,trim,0,ornament);
+    }
+    for (const z of [-8,0,8]) {
+      k.box(25.5,.24,.25,0,H-.14,z,trim,0,ornament);
+      k.box(24,.035,.038,0,H-.278,z,v.light,.6,ornament);
+    }
+    // Paired gallery bays give the player landmarks on the long side walls.
+    for (const side of [-1, 1]) {
+      for (const z of [-7, 7]) {
+        const x = side * (W - .13);
+        const arch = [new Vector3(x,.08,z-2.45)];
+        for (let i=0; i<=32; i++) {
+          const angle = Math.PI * i / 32;
+          arch.push(new Vector3(x,3.10+2.45*Math.sin(angle),z-2.45*Math.cos(angle)));
+        }
+        arch.push(new Vector3(x,.08,z+2.45));
+        const molding = MeshBuilder.CreateTube('gallery-arch', {path:arch,radius:.085,tessellation:8},c.scene);
+        molding.parent = c.root;
+        molding.material = c.mats.get(v.style === 'retro' ? '#9a7446' : '#82949c');
+        molding.isPickable = false;
+        k.box(.13,.065,4.90,x,1.08,z,v.trim,.14,{collide:false,cast:false});
+      }
+    }
+    const print = new Texture(`${import.meta.env.BASE_URL}art/${v.id}.webp`,c.scene);
+    k.wallArt('right', 7, 3.18, 3.72, 2.47, print, .42);
+  }
   const posters = (side: 'left' | 'right', from: string, to: string) => {
     c.exhibits.slice(0, 2).forEach((x, i) => {
       const year = x.year.replace(/[^0-9]/g, '').slice(0, 4) || '????';
@@ -198,7 +241,17 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
   switch (v.style) {
     case 'home': {
       // Panoramic window on the night city, behind the tester
-      k.wallArt('back', 0, 3.1, 16, 4.4, skyline(c.scene), 0.95);
+      k.wallArt('back', 0, 3.1, 16, 4.4, new Texture(`${import.meta.env.BASE_URL}art/window-e2036.webp`, c.scene), .78);
+      for (const x of [-4,4]) {
+        k.box(.16,.18,12,x,5.75,1,'#93b7c8',0,{collide:false});
+        k.box(.065,.025,11.8,x,5.64,1,'#9bfff2',.7,{collide:false});
+      }
+      k.wallArt('back',-9.9,2.8,2.8,1.7,screenTexture(c.scene,'#69dfd2','CHRONOS · 99 %'),.55);
+      k.box(3.2,.12,1.1,-3,1.10,3,'#9baeb9');
+      k.box(.60,1,.65,-3,.50,3,'#263744');
+      const hologram=MeshBuilder.CreateTorus('calibration',{diameter:1.04,thickness:.025,tessellation:48},c.scene);
+      hologram.parent=c.root; hologram.position.set(-3,1.90,3); hologram.rotation.x=.8;
+      hologram.material=c.mats.get('#77efe0',.8); c.spin(hologram);
       for (const x of [-5.3, 0, 5.3]) k.box(0.14, 4.5, 0.14, x, 3.1, W - 0.05, '#cfd8e3', 0, { collide: false, cast: false });
       k.box(16.3, 0.14, 0.3, 0, 0.85, W - 0.1, '#cfd8e3', 0, { collide: false, cast: false });
       // Lounge
@@ -253,8 +306,8 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
       for (const x of [-6, 6]) c.prop('modern_ceiling_lamp_01', x, H - 0.7, 1, 0, 0.7, false);
       k.wallArt('left', 0.5, 3, 4, 2.25, screenTexture(c.scene, v.accent, 'IA · 2016–2026'), 0.7);
       k.wallArt('right', 0.5, 3, 4, 2.25, screenTexture(c.scene, '#68d391', 'ARNm · 2020'), 0.7);
-      k.wallArt('back', -5.5, 3, 2.6, 1.5, screenTexture(c.scene, '#f6ad55', 'Solaire'), 0.7);
-      k.wallArt('back', 5.5, 3, 2.6, 1.5, screenTexture(c.scene, '#b794f4', 'AlphaFold'), 0.7);
+      k.wallArt('front', -5.5, 3, 2.6, 1.5, screenTexture(c.scene, '#f6ad55', 'Solaire'), 0.7);
+      k.wallArt('front', 5.5, 3, 2.6, 1.5, screenTexture(c.scene, '#b794f4', 'AlphaFold'), 0.7);
       const sat = new TransformNode('sat', c.scene);
       sat.parent = c.root;
       sat.position.set(0, 4.6, 5);
@@ -289,6 +342,16 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
       break;
     }
     case 'neon': {
+      const relay=new TransformNode('orbital-compute-satellite',c.scene);
+      relay.parent=c.root; relay.position.set(5.5,3.8,4.1); relay.rotation.z=.20;
+      const mount={parent:relay,collide:false,cast:false};
+      k.box(.85,.62,.62,0,0,0,'#bf9863',.08,mount);
+      for(const side of [-1,1]){
+        k.box(1.7,.045,.66,side*1.36,0,0,'#315789',.18,mount);
+        for(let i=0;i<5;i++) k.box(.025,.055,.67,side*(.57+i*.35),0,0,'#a4bfda',.18,mount);
+      }
+      c.spin(relay);
+      k.wallArt('right',4.2,4.6,3.4,.95,screenTexture(c.scene,'#80cfff','CALCUL ORBITAL'),.65);
       // The thinking home: furniture of 2040 with neon accents
       for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) {
         k.box(0.8, H, 0.8, x, H / 2, z, '#2a2150');
@@ -306,8 +369,8 @@ export function buildDecor(c: DecorContext, withArcade: boolean): DecorResult {
       ring.position.set(0, 4.8, 1);
       ring.material = c.mats.get(v.accent, 0.9);
       c.spin(ring);
-      k.wallArt('back', -5.5, 3, 3, 1.8, screenTexture(c.scene, '#ed64a6', 'Fusion · 2040'), 0.7);
-      k.wallArt('back', 5.5, 3, 3, 1.8, screenTexture(c.scene, '#2fd3ff', 'Ville connectée'), 0.7);
+      k.wallArt('front', -5.5, 3, 3, 1.8, screenTexture(c.scene, '#ed64a6', 'Fusion · 2040'), 0.7);
+      k.wallArt('front', 5.5, 3, 3, 1.8, screenTexture(c.scene, '#2fd3ff', 'Ville connectée'), 0.7);
       break;
     }
   }

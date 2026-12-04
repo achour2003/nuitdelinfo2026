@@ -36,6 +36,12 @@ export function CinematicOverlay({
   return (
     <div className="cinematic" role="region" aria-label="Cinématique">
       <div className="cinematic__bar cinematic__bar--top" />
+      {(line?.cue === 'establish' || line?.cue === 'arrive' || line?.cue === 'celebrate') && (
+        <div className="shot-location" key={line.cue}>
+          <span>{line.cue === 'arrive' ? 'Musée du Temps' : 'Atelier du prototype'}</span>
+          <strong>{line.cue === 'arrive' ? '2006' : '2046'}</strong>
+        </div>
+      )}
       <div className="cinematic__bar cinematic__bar--bottom">
         <div className={`cinematic__subtitle cinematic__subtitle--${line?.speaker ?? 'Narration'}`} aria-live="polite" aria-atomic="true">
           {line && (
