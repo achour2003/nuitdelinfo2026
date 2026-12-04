@@ -19,7 +19,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <kbd>←</kbd>
           <kbd>→</kbd> ou glisser la souris
         </dt>
-        <dd>Tourner la tête (clic dans le vide : vue souris verrouillée, Échap pour sortir)</dd>
+        <dd>Tourner la tête</dd>
         <dt>
           <kbd>E</kbd> / <kbd>Entrée</kbd> / clic
         </dt>
