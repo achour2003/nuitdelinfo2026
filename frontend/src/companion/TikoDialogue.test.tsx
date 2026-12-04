@@ -103,6 +103,15 @@ describe('TikoDialogue', () => {
     expect(body.context).not.toMatch(/imagin/i);
   });
 
+  it('prefers the museum card over the server’s generic scripted answer', async () => {
+    const serverFallback = { ...answer, answer: 'This one is a projection: an educated guess.', usedAI: false, source: 'fallback' };
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => okJson(serverFallback)));
+    renderWithProviders(<TikoDialogue subjectId="fusion" variant="page" />);
+    fireEvent.click(screen.getByRole('button', { name: /fusion et fission/ }));
+    await waitFor(() => expect(screen.getAllByText(/tokamak/).length).toBeGreaterThan(0));
+    expect(screen.queryByText(/projection/)).toBeNull();
+  });
+
   it('picks a numbered choice with the keyboard', async () => {
     const fetchMock = vi.fn().mockImplementation(() => okJson(answer));
     vi.stubGlobal('fetch', fetchMock);
