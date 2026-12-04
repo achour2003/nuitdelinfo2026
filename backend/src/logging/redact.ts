@@ -45,9 +45,8 @@ export function redactValue(value: unknown, depth = 0): unknown {
     const items = value.slice(0, MAX_ARRAY).map((item) => redactValue(item, depth + 1));
     return value.length > MAX_ARRAY ? [...items, `[+${value.length - MAX_ARRAY} more]`] : items;
   }
-  const result: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(value)) {
-    result[key] = isSecretKey(key) ? REDACTED : redactValue(child, depth + 1);
-  }
-  return result;
+  // Keys come from the client: fromEntries keeps "__proto__" a plain key, not the prototype.
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, isSecretKey(key) ? REDACTED : redactValue(child, depth + 1)]),
+  );
 }
