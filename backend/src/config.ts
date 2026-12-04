@@ -10,6 +10,14 @@ export interface Config {
   metricsPort?: number;
   /** pino level of the JSON lines on stdout. */
   logLevel: string;
+  /** SQLite file, or :memory:. */
+  dbPath: string;
+  /** Requests slower than this are logged as warnings. */
+  slowRequestMs: number;
+  /** Log entries one browser IP may send per minute. */
+  clientLogsPerMinute: number;
+  /** Logs older than this are deleted. */
+  retentionDays: number;
 }
 
 const LOG_LEVELS = new Set(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
@@ -34,5 +42,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminToken: env.ADMIN_TOKEN || undefined,
     metricsPort: metricsPort || undefined,
     logLevel: LOG_LEVELS.has(logLevel) ? logLevel : 'info',
+    dbPath: env.DB_PATH ?? './data/museum.db',
+    slowRequestMs: positiveInt(env.SLOW_REQUEST_MS, 1500),
+    clientLogsPerMinute: positiveInt(env.CLIENT_LOGS_PER_MINUTE, 120),
+    retentionDays: positiveInt(env.LOG_RETENTION_DAYS, 30),
   };
 }
