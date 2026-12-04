@@ -83,11 +83,16 @@ Chaque principe du Toyota Production System a une traduction concrète dans le r
   - `andon` (ligne arrêtée), `blocked`, `needs-info`, `kaizen`, `no-issue`, `size/*`, `dependencies`
 - **Fermeture automatique** : une issue se ferme quand une PR contenant `Closes #N` est mergée
   sur `main` (ou quand un commit contenant `Closes #N` arrive sur `main`).
-- **Versions (SemVer)** : le fichier `VERSION` à la racine est la source de vérité. Quand il change
-  sur `main`, `release.yml` crée le tag **`vX.Y.Z`** et une GitHub Release (notes générées).
-  Bump dans la PR qui livre : `feat`/nouvelle brique → **MINOR**, `fix`/`perf` → **PATCH**,
-  version présentée au jury → **`1.0.0`**. `pr-policy` refuse une version non SemVer ou qui recule,
-  et avertit si une PR `feat`/`fix` ne bumpe pas. Les images Docker portent le SHA **et** la version.
+- **Versions (SemVer) — automatiques** : on **ne touche plus `VERSION`** dans les PR. À chaque merge
+  sur `main`, `release.yml` lance `infra/scripts/next-version.sh`, qui lit les Conventional Commits
+  depuis le dernier tag : `feat` → **MINOR**, `fix`/`perf` → **PATCH**, `type!:` ou `BREAKING CHANGE`
+  → **MAJOR** (MINOR tant qu'on est en 0.x), les autres types (`docs`, `ci`, `chore`…) → pas de release.
+  Il crée alors le tag **`vX.Y.Z`** et une GitHub Release (notes générées). `pr-policy` affiche
+  l'aperçu de la version. **Source de vérité = le dernier tag.** Saut volontaire (ex. la version
+  présentée au jury → **`1.0.0`**) : écrire la valeur dans `VERSION` dans une PR `chore(release)`, elle gagne
+  si elle dépasse le dernier tag. `pr-policy` refuse une valeur non SemVer ou qui recule.
+  *Pourquoi (Kaizen #88)* : un bump par PR créait un conflit sur `VERSION` à chaque merge (rebase,
+  force-push, approbation perdue). Les images Docker portent le SHA **et** la version.
 - **Rétro Kaizen** à la fin de chaque milestone (5 min) : 1 chose qui a ralenti → 1 issue `kaizen`.
 
 ---
