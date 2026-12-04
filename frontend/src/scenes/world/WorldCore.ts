@@ -50,6 +50,7 @@ import {
 } from './characters';
 import { ARCADE_ID } from './decor';
 import { Effects } from './effects';
+import { MouseLook } from './mouseLook';
 import { dialInlay, drawArcadeScreen, glowDot, type FloorKind } from './textures';
 
 export interface SceneSpec {
@@ -68,13 +69,6 @@ export interface WorldEvents {
 }
 
 const KEY = { W: 87, Z: 90, S: 83, A: 65, Q: 81, D: 68, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 };
-/** Radians turned per pixel of mouse movement. */
-const LOOK_SPEED = 0.0032;
-/** How far up or down the player can look (radians). */
-const PITCH_LIMIT = 1.2;
-/** Outer share of the screen where a resting cursor keeps turning the view, and how fast (rad/s). */
-const EDGE = 0.06;
-const EDGE_TURN_SPEED = 1.6;
 export const MACHINE_LOOK = new Vector3(MACHINE_POS[0], 1.6, MACHINE_POS[2]);
 export const HUMAN_POS = new Vector3(0, 0, 0.5);
 export const FLOOR_BY_STYLE: Record<EraVisual['style'], FloorKind> = {
@@ -174,11 +168,8 @@ export class WorldCore {
   protected lastYaw = 0;
   protected readonly onKeyDown: (e: KeyboardEvent) => void;
   protected readonly onResize: () => void;
-  /** Mouse look: moving the mouse turns the head, no click needed. */
-  protected readonly onMouseMove: (e: PointerEvent) => void;
-  protected readonly onMouseLeave: () => void;
-  /** Cursor x in the canvas (0..1) while the mouse is over it; null when it left. */
-  protected cursorX: number | null = null;
+  /** Moving the mouse turns the head, no click needed. */
+  protected readonly mouseLook: MouseLook;
 
   constructor(canvas: HTMLCanvasElement, events: WorldEvents, reducedMotion: boolean) {
     this.canvas = canvas;
@@ -273,17 +264,7 @@ export class WorldCore {
       }
     };
     canvas.addEventListener('keydown', this.onKeyDown);
-    this.onMouseMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      const rect = canvas.getBoundingClientRect();
-      this.cursorX = rect.width ? (e.clientX - rect.left) / rect.width : null;
-      if (!this.controlsEnabled || this.lookTarget) return;
-      this.camera.rotation.y += e.movementX * LOOK_SPEED;
-      this.camera.rotation.x = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.camera.rotation.x + e.movementY * LOOK_SPEED));
-    };
-    this.onMouseLeave = () => (this.cursorX = null);
-    canvas.addEventListener('pointermove', this.onMouseMove);
-    canvas.addEventListener('pointerleave', this.onMouseLeave);
+    this.mouseLook = new MouseLook(canvas, this.camera, () => this.controlsEnabled && !this.lookTarget);
     this.onResize = () => this.engine.resize();
     window.addEventListener('resize', this.onResize);
 
@@ -518,7 +499,7 @@ export class WorldCore {
     if (this.arcadeTex && this.frame % 8 === 0) drawArcadeScreen(this.arcadeTex, time, this.arcadeLocked);
     if (this.redAlert) this.machineLight.intensity = 0.7 + 0.6 * Math.sin(time * Math.PI * 4); // ≤ 2 Hz
     this.effects.update(dt);
-    this.turnAtEdges(dt);
+    this.mouseLook.update(dt);
     this.human.prototype.spin(dt);
     this.hands.prototype.spin(dt);
     if (this.thirdPerson) this.human.update(time, this.tiko.root.position);
@@ -692,13 +673,6 @@ export class WorldCore {
     this.scene.imageProcessingConfiguration.exposure = v;
   }
 
-  /** Keep turning while the cursor rests near the left or right edge (the mouse is never captured). */
-  protected turnAtEdges(dt: number): void {
-    if (!this.controlsEnabled || this.lookTarget || this.cursorX === null) return;
-    const push = this.cursorX < EDGE ? this.cursorX / EDGE - 1 : this.cursorX > 1 - EDGE ? (this.cursorX - 1 + EDGE) / EDGE : 0;
-    this.camera.rotation.y += push * EDGE_TURN_SPEED * dt;
-  }
-
   setControlsEnabled(on: boolean): void {
     if (on === this.controlsEnabled) return;
     this.controlsEnabled = on;
@@ -721,8 +695,7 @@ export class WorldCore {
 
   dispose(): void {
     this.canvas.removeEventListener('keydown', this.onKeyDown);
-    this.canvas.removeEventListener('pointermove', this.onMouseMove);
-    this.canvas.removeEventListener('pointerleave', this.onMouseLeave);
+    this.mouseLook.dispose();
     window.removeEventListener('resize', this.onResize);
     this.effects.dispose();
     this.engine.stopRenderLoop();
