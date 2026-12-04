@@ -4,8 +4,10 @@ import { Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
+import { Database } from '../src/db/database';
 import { adminGuard, type AdminAccess } from '../src/http/correlation';
-import { serveMetrics, stdoutComponent, stdoutLogger } from '../src/http/ops';
+import { mirrorToStdout, serveMetrics, stdoutComponent, stdoutLogger } from '../src/http/ops';
+import { LogService } from '../src/logging/logService';
 
 describe('stdout logs for Loki (docs/devops.md §5)', () => {
   it('names components the way the dashboards group them', () => {
@@ -32,11 +34,31 @@ describe('stdout logs for Loki (docs/devops.md §5)', () => {
     expect(String(lines[0].time)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
     await app.close();
   });
+
+  it('mirrors every stored entry, frontend errors included, as one line', async () => {
+    const lines: Record<string, unknown>[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(JSON.parse(String(chunk)));
+        done();
+      },
+    });
+    const app = Fastify({ logger: { ...(stdoutLogger('info') as object), stream } });
+    const service = new LogService(await Database.open(':memory:'));
+    mirrorToStdout(app, service);
+
+    service.record({ level: 'error', component: 'frontend.3d', message: 'Babylon engine failed', sessionId: 'sess-12345678', context: { era: 'e2016' } });
+    service.record({ level: 'warn', component: 'backend.db', message: 'Slow query', requestId: 'req-1' });
+
+    expect(lines[0]).toMatchObject({ level: 'error', component: 'frontend:3d', msg: 'Babylon engine failed', sessionId: 'sess-12345678', context: { era: 'e2016' } });
+    expect(lines[1]).toMatchObject({ level: 'warn', component: 'db', reqId: 'req-1' });
+    await app.close();
+  });
 });
 
 describe('GET /metrics (Prometheus)', () => {
   it('exposes request latency by route and status, and default process metrics', async () => {
-    const { app } = await buildApp({ config: { corsOrigins: [] } });
+    const { app } = await buildApp({ db: await Database.open(':memory:'), config: { corsOrigins: [] } });
     await app.inject({ method: 'GET', url: '/health' });
     await app.inject({ method: 'GET', url: '/no-such-page' });
 
@@ -55,7 +77,7 @@ describe('GET /metrics (Prometheus)', () => {
   });
 
   it('can also serve them alone on METRICS_PORT, as k3s scrapes them', async () => {
-    const { app, metrics } = await buildApp({ config: { corsOrigins: [] } });
+    const { app, metrics } = await buildApp({ db: await Database.open(':memory:'), config: { corsOrigins: [] } });
     const server = await serveMetrics(metrics, 0, '127.0.0.1');
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     try {

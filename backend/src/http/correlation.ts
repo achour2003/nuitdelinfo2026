@@ -49,3 +49,8 @@ export function adminGuard({ adminToken, production = false }: AdminAccess) {
     }
   };
 }
+
+/** Who sent the request, for rate limiting browser log reports. */
+export function clientKey(request: FastifyRequest): string {
+  return request.ip || 'unknown';
+}

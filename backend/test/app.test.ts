@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ERA_IDS, ERA_RULES, REQUIRED_DISCOVERIES } from '../../shared/catalog';
 import { buildApp } from '../src/app';
+import { Database } from '../src/db/database';
 import { loadConfig } from '../src/config';
 
 let app: FastifyInstance;
 
 beforeEach(async () => {
   ({ app } = await buildApp({
+    db: await Database.open(':memory:'),
     config: { corsOrigins: ['http://localhost:5173'] },
     now: () => new Date('2026-12-04T10:00:00.000Z'),
   }));
