@@ -109,10 +109,15 @@ jobs:
         service: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
+      # Le build Docker n'a de sens que si le projet ET son Dockerfile (infra/docker) existent.
       - name: Detect project
         id: detect
         run: |
-          if [ -f "${{ matrix.service }}/package.json" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "${{ matrix.service }}/package.json" ] && [ -f "infra/docker/${{ matrix.service }}.Dockerfile" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::${{ matrix.service }} ou son Dockerfile absent — build Docker sauté"
+          fi
       - uses: docker/setup-buildx-action@v3
         if: steps.detect.outputs.present == 'true'
       - name: Build image (no push)
