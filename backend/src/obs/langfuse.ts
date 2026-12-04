@@ -1,5 +1,5 @@
 import { Langfuse } from "langfuse";
-import type { Trace } from "./trace";
+import type { ExternalTracer, Trace } from "./trace";
 
 /**
  * Langfuse adapter (self-hosted, open-source observability). Returns a tracer
@@ -7,7 +7,7 @@ import type { Trace } from "./trace";
  * stays the offline JSONL tracer. Points at YOUR self-hosted instance via
  * LANGFUSE_HOST (docker-compose.langfuse.yml) — never an external cloud.
  */
-export function makeLangfuseTracer(): { trace: (t: Trace) => void } | null {
+export function makeLangfuseTracer(): ExternalTracer | null {
   const publicKey = process.env.LANGFUSE_PUBLIC_KEY;
   const secretKey = process.env.LANGFUSE_SECRET_KEY;
   const baseUrl = process.env.LANGFUSE_HOST;
@@ -33,6 +33,10 @@ export function makeLangfuseTracer(): { trace: (t: Trace) => void } | null {
         },
       });
       // fire-and-forget; tracing must never block or break a request
+      lf.flushAsync().catch(() => {});
+    },
+    score(interactionId, rating) {
+      lf.score({ traceId: interactionId, name: "user-feedback", value: rating === "up" ? 1 : 0 });
       lf.flushAsync().catch(() => {});
     },
   };

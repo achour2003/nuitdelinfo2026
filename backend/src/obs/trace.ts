@@ -25,11 +25,21 @@ export interface Trace {
 
 const FILE = process.env.TRACE_FILE ?? "eval/traces.jsonl";
 
-let langfuse: { trace: (t: Trace) => void } | null = null;
+export interface ExternalTracer {
+  trace: (t: Trace) => void;
+  score?: (interactionId: string, rating: "up" | "down") => void;
+}
+
+let langfuse: ExternalTracer | null = null;
 
 /** Wire a Langfuse client here when LANGFUSE_* is set (self-hosted). */
-export function useLangfuse(client: { trace: (t: Trace) => void }): void {
+export function useLangfuse(client: ExternalTracer): void {
   langfuse = client;
+}
+
+/** Forward player feedback as a score on the interaction's trace. */
+export function scoreFeedback(interactionId: string, rating: "up" | "down"): void {
+  langfuse?.score?.(interactionId, rating);
 }
 
 export function trace(entry: Trace): void {

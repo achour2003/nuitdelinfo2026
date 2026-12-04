@@ -4,6 +4,7 @@ import { ask, copilotMeta, type LogFn } from "../ai/ask";
 import { JURY_QUERIES } from "../ai/juryQueries";
 import { recordFeedback, validateFeedback } from "../mlops/feedback";
 import { computeStats } from "../mlops/stats";
+import { scoreFeedback } from "../obs/trace";
 import type { Feedback } from "../../../shared/ai";
 
 const VALID_INTENTS = ["explain", "diagnose", "repair", "hint"];
@@ -45,6 +46,7 @@ export function registerAiRoutes(app: FastifyInstance, log?: LogFn): void {
     const err = validateFeedback(request.body);
     if (err) return reply.code(400).send({ error: err });
     const stored = recordFeedback(request.body as Feedback);
+    scoreFeedback(stored.interactionId, stored.rating); // -> Langfuse score
     return reply.code(201).send(stored);
   });
 
