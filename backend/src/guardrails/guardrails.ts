@@ -94,10 +94,15 @@ export function guardGrounding(
 
 /**
  * OUTPUT guard: keep the companion concise regardless of model verbosity.
- * Small models ramble; we enforce AT MOST 2 sentences + a hard length cap.
+ * Small models ramble; we keep AT MOST `maxSentences` sentences + a length cap,
+ * and strip chat-transcript artefacts (speaker tags, an invented player line).
  */
-export function guardOutput(answer: string): string {
-  const clean = answer.replace(/\s+/g, " ").trim();
+export function guardOutput(answer: string, maxSentences = 3): string {
+  const clean = answer
+    .split(/\n\s*PLAYER\s*:/i)[0]
+    .replace(/^\s*(YOU|COMPANION|ROBOT)\s*:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const sentences = (clean.match(/[^.!?]+[.!?]+/g) ?? [clean]).map((s) => s.trim());
   const kept: string[] = [];
   for (const s of sentences) {
@@ -105,7 +110,7 @@ export function guardOutput(answer: string): string {
     // a bare "1." item, or a lead-in ending with "…: 1." / ":".
     if (/^\d+\.$/.test(s) || /:\s*\d*\.?$/.test(s)) break;
     kept.push(s);
-    if (kept.length === 2) break;
+    if (kept.length === maxSentences) break;
   }
   let out = kept.length ? kept.join(" ") : clean;
   if (out.length > 400) out = out.slice(0, 397) + "…";
@@ -124,4 +129,61 @@ export function isGrounded(answer: string, docs: RetrievedDoc[], min = 2): boole
     const overlap = new Set(tokenize(d.text).filter((t) => ans.has(t)));
     return overlap.size >= min;
   });
+}
+
+/** Hard safety block — online and offline, every intent (no topic filter). */
+export function guardUnsafe(question: string): GuardVerdict {
+  return guardInput(question, "repair");
+}
+
+export type Verdict = { ok: true } | { ok: false; reason: string };
+
+/** Does the answer assert checkable specifics (numbers, names)? Chit-chat doesn't. */
+export function hasSpecifics(answer: string): boolean {
+  return /\d/.test(answer) || properNouns(answer).length > 0;
+}
+
+// Capitalised words that are fine mid-sentence (glue, the game itself).
+const NAME_OK = new Set([
+  "i", "i'm", "i've", "i'll", "i'd", "ai", "ok", "okay", "museum", "time", "hey", "hi", "hello",
+  "wow", "yes", "no", "let's", "great", "oh", "well", "sure", "imagine", "player", "robot",
+]);
+
+/** Capitalised words that are not the first word of a sentence/clause. */
+function properNouns(answer: string): string[] {
+  const out: string[] = [];
+  for (const part of answer.split(/(?<=[.!?])\s+|[:;—–"“”]\s*/)) {
+    for (const w of part.trim().split(/\s+/).slice(1)) {
+      const m = w.match(/^([A-Z][A-Za-z']+)/);
+      if (m && !NAME_OK.has(m[1].toLowerCase())) out.push(m[1]);
+    }
+  }
+  return out;
+}
+
+/**
+ * VERIFIER (post-generation anti-hallucination). The model may chat freely, but
+ * may not invent specifics. Rejects an answer that:
+ *  - states a year or percentage found nowhere in what it was given;
+ *  - on a museum topic, names a person/product/place found nowhere in what it
+ *    was given (the "Apple Watch Series 3, April 2016" hallucination class);
+ *  - for repair, does not name the component the game actually needs.
+ * `known` = everything the model was shown: facts, mission state, question, chat.
+ */
+export function verifyAnswer(
+  answer: string,
+  ctx: { intent: AskIntent; known: string; onMuseumTopic: boolean; component: string },
+): Verdict {
+  const known = ctx.known.toLowerCase();
+  const years = answer.match(/\b(1[5-9]|2[01])\d\d\b/g) ?? [];
+  if (years.some((y) => !known.includes(y))) return { ok: false, reason: "invented_year" };
+  const pcts = answer.match(/\d+(\.\d+)?\s?%/g) ?? [];
+  if (pcts.some((p) => !known.includes(p.replace(/\s/g, "")))) return { ok: false, reason: "invented_number" };
+  if (ctx.onMuseumTopic && properNouns(answer).some((n) => !known.includes(n.toLowerCase())))
+    return { ok: false, reason: "invented_name" };
+  if (ctx.intent === "repair") {
+    const re = new RegExp(ctx.component.replace("stabiliser", "stabili[sz]er"), "i");
+    if (!re.test(answer)) return { ok: false, reason: "wrong_repair_step" };
+  }
+  return { ok: true };
 }

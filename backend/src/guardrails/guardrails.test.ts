@@ -10,9 +10,13 @@ describe("guardInput", () => {
 });
 
 describe("guardOutput", () => {
-  it("caps a rambling answer to 2 sentences", () => {
-    const long = "First fact here. Second fact here. Third one should be dropped. And a fourth.";
-    expect(guardOutput(long)).toBe("First fact here. Second fact here.");
+  it("caps a rambling answer to 3 sentences", () => {
+    const long = "First fact here. Second fact here. Third one stays. The fourth is dropped.";
+    expect(guardOutput(long)).toBe("First fact here. Second fact here. Third one stays.");
+  });
+
+  it("strips transcript artefacts (speaker tag, invented player line)", () => {
+    expect(guardOutput("YOU: Hi there! Ready?\nPLAYER: yes\nYOU: great")).toBe("Hi there! Ready?");
   });
 
   it("drops dangling list scaffolding (seen live: '…that year: 1.')", () => {
