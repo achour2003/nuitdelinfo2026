@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/ribbon.css">
   <link rel="stylesheet" href="css/list.css">
   <link rel="stylesheet" href="css/log.css">
+  <link rel="stylesheet" href="css/incidents.css">
   <script type="module" src="console.js"></script>
 </head>
 <body>
@@ -72,10 +73,20 @@
       <section class="panel list-panel" id="list-panel" aria-labelledby="list-title">
         <div class="panel-head">
           <div class="tabs" role="tablist" aria-label="View">
-            <button type="button" role="tab" id="tab-log" aria-controls="list-body" aria-selected="true" data-view="log">Log</button>
+            <button type="button" role="tab" id="tab-incidents" aria-controls="list-body" aria-selected="true" data-view="incidents">Incidents</button>
+            <button type="button" role="tab" id="tab-log" aria-controls="list-body" aria-selected="false" data-view="log">Log</button>
           </div>
-          <h2 id="list-title" class="visually-hidden">Log entries</h2>
-          <div class="filters" id="log-filters">
+          <h2 id="list-title" class="visually-hidden">Incidents and log entries</h2>
+          <div class="filters" id="incident-filters">
+            <label class="visually-hidden" for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="open">Open</option>
+              <option value="acknowledged">Acknowledged</option>
+              <option value="resolved">Resolved</option>
+              <option value="">All statuses</option>
+            </select>
+          </div>
+          <div class="filters" id="log-filters" hidden>
             <label class="visually-hidden" for="level-filter">Level</label>
             <select id="level-filter">
               <option value="">All levels</option>
@@ -88,14 +99,14 @@
           </div>
         </div>
         <div class="active-filters" id="active-filters"></div>
-        <div class="list-body" id="list-body" role="tabpanel" aria-labelledby="tab-log" tabindex="-1"></div>
+        <div class="list-body" id="list-body" role="tabpanel" aria-labelledby="tab-incidents" tabindex="-1"></div>
       </section>
 
       <section class="panel detail-panel" id="detail" aria-labelledby="detail-title" aria-live="polite">
         <div class="empty-detail">
-          <h2 id="detail-title">Pick a moment</h2>
-          <p>Click a bar of the time ribbon, a request id or a session in the log: what happened shows up here.</p>
-          <p class="kbd-hint"><kbd>/</kbd> to search · <kbd>?</kbd> for all shortcuts</p>
+          <h2 id="detail-title">Pick an incident</h2>
+          <p>Select an incident to see its probable cause, who to ping, the stack, and what the user did just before.</p>
+          <p class="kbd-hint"><kbd>j</kbd> <kbd>k</kbd> to move · <kbd>Enter</kbd> to open · <kbd>?</kbd> for all shortcuts</p>
         </div>
       </section>
     </div>
@@ -118,11 +129,25 @@
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">Keyboard shortcuts</h2>
     <dl class="shortcuts">
-      <dt><kbd>1</kbd></dt><dd>Log view</dd>
+      <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous item</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Open the selected item</dd>
+      <dt><kbd>a</kbd></dt><dd>Acknowledge the open incident</dd>
+      <dt><kbd>r</kbd></dt><dd>Resolve (or reopen) the open incident</dd>
+      <dt><kbd>c</kbd></dt><dd>Copy the hand-off ticket</dd>
+      <dt><kbd>t</kbd></dt><dd>Replay the session of the latest occurrence</dd>
+      <dt><kbd>1</kbd> / <kbd>2</kbd></dt><dd>Incidents / Log view</dd>
       <dt><kbd>/</kbd></dt><dd>Search the log</dd>
       <dt><kbd>l</kbd></dt><dd>Pause or resume live updates</dd>
       <dt><kbd>Esc</kbd></dt><dd>Clear the time filter or close a dialog</dd>
     </dl>
+    <form method="dialog" class="dialog-actions"><button class="primary">Close</button></form>
+  </dialog>
+
+  <dialog id="ticket-dialog" aria-labelledby="ticket-title">
+    <h2 id="ticket-title">Hand-off ticket</h2>
+    <p>Copy this into the team chat or an issue tracker.</p>
+    <label for="ticket-text" class="visually-hidden">Ticket in Markdown</label>
+    <textarea id="ticket-text" rows="18" readonly></textarea>
     <form method="dialog" class="dialog-actions"><button class="primary">Close</button></form>
   </dialog>
 </body>
