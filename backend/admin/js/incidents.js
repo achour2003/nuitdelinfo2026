@@ -240,7 +240,7 @@ links.openIncident = openIncident;
 
 $('#status-filter').addEventListener('change', (event) => {
   state.status = event.target.value;
-  loadAll();
+  void loadAll(); // reports its own failure in a toast
 });
 
 register({
