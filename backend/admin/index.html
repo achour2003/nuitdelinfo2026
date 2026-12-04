@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chronoscope · Museum of Time incident console</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="dial" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" class="dial-ring"/>
+        <circle cx="24" cy="24" r="15" class="dial-inner"/>
+        <g class="dial-ticks">
+          <line x1="24" y1="4" x2="24" y2="9"/><line x1="44" y1="24" x2="39" y2="24"/>
+          <line x1="24" y1="44" x2="24" y2="39"/><line x1="4" y1="24" x2="9" y2="24"/>
+        </g>
+        <line class="dial-hand dial-hand-long" x1="24" y1="24" x2="24" y2="11"/>
+        <line class="dial-hand" x1="24" y1="24" x2="32" y2="28"/>
+        <circle cx="24" cy="24" r="2.2" class="dial-pin"/>
+      </svg>
+      <div>
+        <h1>Chronoscope</h1>
+        <p class="tagline">Museum of Time · incident console</p>
+      </div>
+    </div>
+
+    <div class="headline" id="headline" aria-live="polite"></div>
+
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Time window">
+        <button type="button" data-hours="1">1h</button>
+        <button type="button" data-hours="24">24h</button>
+        <button type="button" data-hours="168" aria-pressed="true">7d</button>
+      </div>
+      <button type="button" class="live" id="live-toggle" aria-pressed="true">
+        <span class="live-dot" aria-hidden="true"></span><span class="live-label">Live</span>
+      </button>
+      <button type="button" class="ghost icon-button" id="help-button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+    </div>
+  </header>
+
+  <main>
+  </main>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <dialog id="token-dialog" aria-labelledby="token-title">
+    <form method="dialog" id="token-form">
+      <h2 id="token-title">Admin token</h2>
+      <p>This server protects its logs. Enter the <code>ADMIN_TOKEN</code> set on the backend. It is kept for this tab only.</p>
+      <label for="token-input">Token</label>
+      <input id="token-input" type="password" autocomplete="off" required>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Unlock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">Keyboard shortcuts</h2>
+    <dl class="shortcuts">
+      <dt><kbd>l</kbd></dt><dd>Pause or resume live updates</dd>
+    </dl>
+    <form method="dialog" class="dialog-actions"><button class="primary">Close</button></form>
+  </dialog>
+</body>
+</html>
