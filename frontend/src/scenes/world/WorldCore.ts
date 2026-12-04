@@ -332,7 +332,7 @@ export class WorldCore {
       wall.isPickable = false;
       wall.receiveShadows = true;
       for (const y of [0.12, ROOM_HEIGHT - 0.25]) {
-        const trim = MeshBuilder.CreateBox('trim', { width: w === t ? 0.05 : w, height: y < 1 ? 0.06 : 0.04, depth: d === t ? 0.05 : d }, this.scene);
+        const trim = MeshBuilder.CreateBox('trim', { width: w < d ? 0.05 : w, height: y < 1 ? 0.06 : 0.04, depth: d < w ? 0.05 : d }, this.scene);
         trim.position.set(x - Math.sign(x) * 0.22, y, z - Math.sign(z) * 0.22);
         trim.material = this.trimMat;
         trim.isPickable = false;
