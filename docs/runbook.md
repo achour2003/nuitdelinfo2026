@@ -6,11 +6,19 @@ Pour l'admin qui arrive avec son café. Objectif : **savoir ce qui s'est passé 
 
 | # | Où | Pour quoi |
 |---|---|---|
-| 1 | `https://$DOMAIN/admin/logs` | erreurs applicatives (front, back, DB, IA), filtrables par jour / composant / niveau |
+| 1 | `https://$DOMAIN/admin/logs` → **Chronoscope** (demande l'`ADMIN_TOKEN`) | erreurs applicatives (front, back, DB, IA) regroupées en incidents, avec cause probable et personne à prévenir ; filtres période / composant / niveau |
 | 2 | Grafana `https://grafana.$DOMAIN` → dashboard **« Café — erreurs des derniers jours »** | toutes les erreurs, y compris conteneurs, Caddy, nginx ; histogramme par composant |
 | 3 | Grafana → dashboard **« Santé de la plateforme »** | le site était-il en ligne ? CPU, RAM, disque, redémarrages de conteneurs |
 
 ## 2. Retrouver « l'erreur d'hier » en 4 étapes
+
+**Dans Chronoscope (le plus rapide)** : période `7d` → le pic de la **frise** montre *quand* ; le tableau
+de santé montre *quel composant* ; l'incident en tête de liste donne la **cause probable**, l'**action** et
+**qui prévenir**. `c` copie un ticket Markdown prêt à coller dans une issue, `t` rejoue ce que le joueur a fait
+juste avant. `r` le marque résolu une fois corrigé (il se rouvre tout seul s'il revient : « régression »).
+
+**Dans Grafana** (tout, y compris conteneurs, Caddy, nginx) :
+
 
 1. Grafana → **Café — erreurs** → plage de temps `Yesterday` (ou `Last 2 days`).
 2. Regarder le panneau **« Erreurs par composant »** : le pic indique **quand** et **quel composant**.
@@ -58,3 +66,30 @@ la poster sur Discord. Tout le monde arrête sa feature jusqu'à la résolution.
 ## 5. Sauvegardes
 - SQLite sauvegardée chaque nuit à 03:00 dans `/opt/museum/backups/` (7 jours gardés).
 - Restaurer : `./scripts/backup.sh restore /opt/museum/backups/museum-AAAAMMJJ-HHMM.db`.
+
+## 6. Démo jury du défi D (2 minutes)
+
+Préparer une histoire réaliste (une semaine de logs, une panne « hier », une régression, des tricheurs) :
+```bash
+cd backend
+DB_PATH=./demo.db npm run demo:seed          # vide puis remplit demo.db : jamais sur la base de prod
+DB_PATH=./demo.db ENABLE_DEBUG_ROUTES=true npm run dev
+```
+Ouvrir `http://localhost:3000/admin/logs`, puis, devant le jury :
+
+1. **« Ça a planté hier »** : la frise montre le pic, l'incident `ChunkLoadError` est marqué *regression*.
+   On l'ouvre : cause probable (vieux build après un déploiement), action, responsable (Achour), stack,
+   occurrences. `c` → ticket prêt à coller.
+2. **Une erreur en direct, à chaque niveau** — chaque erreur arrive dans la seconde avec un toast cliquable (« New incident » si la panne est inédite, « Regression » si elle revient) :
+   ```bash
+   curl "localhost:3000/debug/error?kind=db"       # SQL : table manquante → backend.db
+   curl "localhost:3000/debug/error?kind=ai"       # API IA qui ne répond pas → backend.ai, le joueur garde une réponse scriptée
+   curl "localhost:3000/debug/error?kind=handler"  # crash de route → backend.http
+   ```
+   Côté navigateur : toute erreur du jeu (`window.onerror`, promesse rejetée, `ErrorBoundary`) part vers
+   `POST /logs` et arrive sous `frontend.*`.
+3. **Filtrer** : `24h` / `7d`, clic sur un composant du tableau de santé, vue **Log** (`2`) avec niveau et
+   recherche, clic sur une session → tout ce que ce joueur a vécu, front et back reliés par `requestId`.
+4. **Tricheurs** : vue **Players** (`3`), filtre *Blocked* → les coups refusés par l'arbitre et pourquoi.
+
+`?` affiche tous les raccourcis. En production, `ENABLE_DEBUG_ROUTES` reste à `false`.
