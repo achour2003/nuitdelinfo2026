@@ -1,0 +1,9 @@
+# Règles gitleaks par défaut + exceptions ciblées. Toute exception est justifiée et revue (CODEOWNERS).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux positifs connus"
+regexTarget = "line"
+# Noms de clés localStorage (préférences du compagnon) : ce ne sont pas des secrets.
+regexes = ['''(?i)(SETTINGS|STORAGE|PREFS?)_KEY\s*=\s*['"][a-z0-9:._-]+['"]''']
