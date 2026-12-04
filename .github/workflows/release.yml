@@ -1,11 +1,11 @@
-# Release — chaque nouvelle valeur de VERSION sur main devient un tag vX.Y.Z + une GitHub Release.
-# Règles SemVer : docs/devops.md §4 « Versions ».
+# Release — à chaque merge sur main, la version est calculée à partir des Conventional Commits
+# (infra/scripts/next-version.sh) et publiée en tag vX.Y.Z + GitHub Release.
+# Les PR ne touchent plus VERSION (sauf saut volontaire). Règles : docs/devops.md §4 « Versions ».
 name: release
 
 on:
   push:
     branches: [main]
-    paths: [VERSION]
   workflow_dispatch:
 
 permissions:
@@ -24,11 +24,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Read and validate VERSION
+      - name: Self-test of the version rules
+        run: infra/scripts/next-version.test.sh
+
+      - name: Compute the next version
         id: v
         run: |
-          v=$(tr -d '[:space:]' < VERSION)
-          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::VERSION '$v' n'est pas SemVer"; exit 1; }
+          v=$(infra/scripts/next-version.sh HEAD)
+          if [ -z "$v" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Aucun commit feat/fix/perf/breaking depuis le dernier tag — pas de release"
+            exit 0
+          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"; echo "::notice::v$v existe déjà — rien à faire"
