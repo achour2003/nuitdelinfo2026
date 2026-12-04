@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { createRequire } from 'node:module';
 import initSqlJs, { type Database as SqlJsDatabase, type SqlValue } from 'sql.js';
 import { MIGRATIONS } from './schema';
 
@@ -28,6 +29,19 @@ const SAVE_DELAY_MS = 200;
  * sql.js keeps the database in memory; when `path` is a file we write it back to disk
  * shortly after each change, and on `close()`.
  */
+/**
+ * The SQLite engine, loaded once. The WASM bytes are read from node_modules and handed over,
+ * so sql.js never guesses where to fetch them (it would guess wrong in a bundle or under jsdom).
+ */
+let engine: ReturnType<typeof initSqlJs> | undefined;
+function sqlEngine() {
+  if (!engine) {
+    const wasm = readFileSync(createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.wasm'));
+    engine = initSqlJs({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
+  }
+  return engine;
+}
+
 export class Database {
   private saveTimer: NodeJS.Timeout | undefined;
 
@@ -37,7 +51,7 @@ export class Database {
   ) {}
 
   static async open(path: string): Promise<Database> {
-    const SQL = await initSqlJs();
+    const SQL = await sqlEngine();
     const inMemory = path === ':memory:';
     const data = !inMemory && existsSync(path) ? readFileSync(path) : undefined;
     const database = new Database(new SQL.Database(data), path);
