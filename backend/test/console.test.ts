@@ -130,4 +130,66 @@ describe('Chronoscope console', () => {
     expect($<HTMLDialogElement>('#help-dialog').open).toBe(true);
     $<HTMLDialogElement>('#help-dialog').close();
   });
+
+  it('reads the time ribbon and the health board', async () => {
+    expect($$('#ribbon .bucket').length).toBeGreaterThan(20);
+    expect($$('#health button').length).toBeGreaterThanOrEqual(10);
+    const ribbon = $('#ribbon');
+    press('ArrowLeft', ribbon);
+    press('ArrowRight', ribbon);
+    press('Home', ribbon);
+    press('End', ribbon);
+    const spike = $('#ribbon .bucket.spike') ?? $('#ribbon .bucket');
+    spike.click();
+    await until(() => text('#active-filters').length > 0);
+    // A debounced refresh may land in between: look for the slice request, not the last one.
+    expect(requests.slice(-5).some((r) => /\/logs\?.*since=.*until=/.test(r))).toBe(true);
+    expect($('#tab-log').getAttribute('aria-selected')).toBe('true');
+    press('Escape');
+    await until(() => text('#active-filters') === '');
+
+    $$('#health button')[0].click();
+    await until(() => requests.some((r) => r.includes('component=frontend')));
+    await until(() => text('#active-filters') === 'frontend');
+    $$('#health button')[0].click();
+    await until(() => text('#active-filters') === '');
+  });
+
+  it('filters the log, follows a request and replays a session', async () => {
+    $('#tab-log').click();
+    await until(() => $$('#list-body .log-row').length > 0);
+    const level = $<HTMLSelectElement>('#level-filter');
+    level.value = 'error';
+    level.dispatchEvent(new Event('change'));
+    await until(() => $$('#list-body .log-row .tag.level-warn').length === 0);
+
+    // A backend error carries its request id: one click shows everything that request did.
+    $$('#list-body .log-row button.link-button.mono').find((b) => b.textContent?.startsWith('req-'))!.click();
+    await until(() => requests.some((r) => r.includes('requestId=')));
+    await until(() => $$('#active-filters .chip-button').length > 0);
+    for (const chip of $$('#active-filters .chip-button')) chip.click();
+    await until(() => $$('#active-filters .chip-button').length === 0);
+
+    press('/');
+    expect(document.activeElement?.id).toBe('search');
+    const search = $<HTMLInputElement>('#search');
+    search.value = 'WebGL';
+    search.dispatchEvent(new Event('input'));
+    await until(() => requests.some((r) => r.includes('q=WebGL')));
+    await until(() => $$('#list-body .log-row').every((row) => row.textContent?.includes('WebGL')));
+
+    $$('#list-body .log-row button.link-button.mono').find((b) => b.textContent?.startsWith('▶'))!.click();
+    await until(() => text('#detail-title') === 'What happened in this session');
+    expect($$('#detail .timeline li').length).toBeGreaterThan(1);
+
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    level.value = '';
+    level.dispatchEvent(new Event('change'));
+    await until(() => $$('#list-body .log-row .tag.level-warn').length > 0);
+
+    const source = FakeEventSource.last!;
+    source.emit('entry', { entry: { id: 3, timestamp: new Date().toISOString(), level: 'info', component: 'frontend', message: 'fresh info line' } });
+    await until(() => $('#list-body .log-row.fresh')?.textContent?.includes('fresh info line'));
+  });
 });

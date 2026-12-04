@@ -1,0 +1,62 @@
+/* Chronoscope time ribbon and health board. */
+
+/* ---------- Time ribbon ---------- */
+
+.ribbon-section {
+  background: var(--ink-2); border: 1px solid var(--line-soft); border-radius: var(--radius);
+  padding: 14px 18px 10px;
+}
+
+.ribbon {
+  display: flex; align-items: flex-end; gap: 1px; height: 96px;
+  border-bottom: 1px solid var(--line); position: relative;
+}
+.ribbon::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 50%;
+  border-bottom: 1px dashed var(--line-soft); pointer-events: none;
+}
+
+.bucket {
+  flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent;
+  display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; position: relative;
+  border-radius: 2px 2px 0 0;
+}
+.bucket:hover, .bucket[aria-current="true"] { background: rgba(236, 228, 211, 0.05); }
+.bucket[aria-current="true"] { background: var(--brass-lo); }
+.bucket .bar-error { background: var(--error); }
+.bucket .bar-warn { background: var(--warn); opacity: 0.75; }
+.bucket .bar-error, .bucket .bar-warn { width: 100%; }
+.bucket .bar-error:first-child, .bucket .bar-warn:first-child { border-radius: 2px 2px 0 0; }
+.bucket.spike::after {
+  content: ""; position: absolute; left: 50%; top: -2px; transform: translateX(-50%);
+  width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 7px solid var(--brass-hi);
+}
+.bucket.day-start { box-shadow: inset 1px 0 0 var(--line); }
+.bucket.now { box-shadow: inset -2px 0 0 var(--brass); }
+
+.ribbon-axis { position: relative; height: 18px; color: var(--faint); font-size: 11px; font-family: var(--mono); }
+.ribbon-axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
+.ribbon-axis span.now { color: var(--brass); }
+
+/* ---------- Health board ---------- */
+
+.health {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px;
+}
+.health button {
+  width: 100%; text-align: left; background: var(--ink-2); border: 1px solid var(--line-soft);
+  border-radius: 8px; padding: 8px 10px; cursor: pointer; display: grid; gap: 2px;
+}
+.health button:hover { border-color: var(--line); }
+.health button[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-lo); }
+.health .name { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; min-width: 0; }
+.health .lamp { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.health .lamp.ok { background: var(--ok); }
+.health .lamp.degraded { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+.health .lamp.down { background: var(--error); box-shadow: 0 0 10px var(--error); }
+.health .numbers { color: var(--muted); font-size: 11px; }
+.health .status-word { flex: none; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; margin-left: auto; color: var(--faint); }
+.health .down .status-word { color: var(--error); }
+.health .degraded .status-word { color: var(--warn); }
