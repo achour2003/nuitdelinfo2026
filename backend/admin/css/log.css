@@ -1,0 +1,35 @@
+/* Chronoscope log view and session replay. */
+
+/* Log rows */
+.log-row {
+  display: grid; grid-template-columns: 64px 58px 1fr; gap: 10px; align-items: baseline;
+  padding: 6px 8px; border-radius: 6px; font-size: 13px; border: 1px solid transparent;
+}
+.log-row:hover { background: var(--ink-3); }
+.log-row .time { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+.log-row .body { min-width: 0; display: grid; gap: 2px; }
+.log-row .msg { overflow-wrap: anywhere; }
+.log-row .sub { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--faint); font-size: 11px; }
+.log-row.fresh { animation: arrive 1.6s ease-out; }
+@keyframes arrive { from { background: var(--brass-lo); border-color: var(--brass); } to { background: transparent; border-color: transparent; } }
+
+/* ---------- Session replay timeline ---------- */
+
+.timeline { list-style: none; margin: 0; padding: 0 0 0 4px; position: relative; display: grid; gap: 2px; }
+.timeline::before { content: ""; position: absolute; left: 76px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+.timeline li { display: grid; grid-template-columns: 62px 22px 1fr; gap: 8px; align-items: start; padding: 5px 0; font-size: 13px; }
+.timeline .t { font-family: var(--mono); color: var(--faint); font-size: 11px; padding-top: 2px; text-align: right; }
+.timeline .node {
+  width: 11px; height: 11px; border-radius: 50%; margin: 4px auto 0; background: var(--ink-4);
+  border: 2px solid var(--faint); position: relative; z-index: 1;
+}
+.timeline .crumb .node { width: 9px; height: 9px; border-width: 2px; border-color: var(--muted); background: var(--ink-2); }
+.timeline .level-error .node { border-color: var(--error); background: var(--error); box-shadow: 0 0 0 4px var(--error-lo); }
+.timeline .level-warn .node { border-color: var(--warn); background: var(--warn); }
+.timeline .level-info .node { border-color: var(--info); }
+.timeline .what { min-width: 0; display: grid; gap: 2px; }
+.timeline .what .msg { overflow-wrap: anywhere; }
+.timeline .crumb .msg { color: var(--muted); }
+.timeline .what .sub { color: var(--faint); font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.timeline .backend .what { border-left: 2px solid var(--line); padding-left: 8px; }
+.timeline .focus .what .msg { font-weight: 600; }
