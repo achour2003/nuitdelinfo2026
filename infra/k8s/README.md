@@ -38,6 +38,14 @@ namespace museum  (Pod Security "restricted", quota, NetworkPolicy deny-by-defau
 - **Rollback** : `kubectl rollout status` échoue → `kubectl rollout undo` (Jidoka).
 - `/metrics` du backend est servi sur un **port séparé (9464)** non exposé par l'Ingress.
 
+## Secrets (hors git, une seule fois, sur le VPS de contrôle)
+```bash
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+# Token de l'API d'admin du backend (/admin/logs) — obligatoire avec NODE_ENV=production
+kubectl -n museum create secret generic museum-backend \
+  --from-literal=admin-token="$(openssl rand -hex 24)"
+```
+
 ## Commandes (lecture seule, sûres)
 ```bash
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
