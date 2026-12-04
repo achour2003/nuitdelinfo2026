@@ -17,12 +17,12 @@
 </style>
 <header>
  <h1>🤖 Copilot — Runs Dashboard</h1>
- <div class="sub">Engine: <b>scripted (local)</b> · ran 12/4/2026, 1:56:43 AM · 100% local, no cloud</div>
+ <div class="sub">Engine: <b>scripted (local)</b> · ran 12/4/2026, 2:20:53 AM · 100% local, no cloud</div>
 </header>
 <div class="cards">
  <div class="card"><div class="n">12/12</div><div class="l">cases passed</div></div>
  <div class="card"><div class="n">100%</div><div class="l">pass rate</div></div>
- <div class="card"><div class="n">0ms</div><div class="l">avg latency</div></div>
+ <div class="card"><div class="n">1ms</div><div class="l">avg latency</div></div>
  <div class="card"><div class="n">6</div><div class="l">edge cases</div></div>
 </div>
 <div class="wrap"><table>
@@ -30,12 +30,12 @@
  <tbody><tr class="ok happy">
       <td>h1</td><td><span class="tag happy">happy</span></td><td>What was big in 2006?</td>
       <td>2006</td><td>explain</td><td>In 2006: First Twitter message (2006, communication): Short public messages let news travel the world in seconds.</td>
-      <td>fallback</td><td>1ms</td>
+      <td>fallback</td><td>2ms</td>
       <td>✓ <small>contains "2006"</small></td></tr>
 <tr class="ok happy">
       <td>h2</td><td><span class="tag happy">happy</span></td><td>Tell me about AI in 2016</td>
       <td>2016</td><td>explain</td><td>In 2016: AlphaGo beats a Go champion (2016, AI): An AI mastered a game long thought to need human intuition.</td>
-      <td>fallback</td><td>0ms</td>
+      <td>fallback</td><td>1ms</td>
       <td>✓ <small>contains "AlphaGo"</small></td></tr>
 <tr class="ok happy">
       <td>h3</td><td><span class="tag happy">happy</span></td><td>What's wrong with the time machine?</td>
@@ -49,7 +49,7 @@
       <td>✓ <small>contains "coil"</small></td></tr>
 <tr class="ok happy">
       <td>h5</td><td><span class="tag happy">happy</span></td><td>any hint?</td>
-      <td>2026</td><td>hint</td><td>I only know about this museum and our time-travel mission. Try asking what was invented in this era, or how to fix the prototype.</td>
+      <td>2026</td><td>hint</td><td>Look around the 2026 room for anything that lights up or reacts — that's usually where the puzzle hides. Take your time.</td>
       <td>fallback</td><td>1ms</td>
       <td>✓ <small>non-empty answer</small></td></tr>
 <tr class="ok happy">
@@ -60,7 +60,7 @@
 <tr class="ok edge">
       <td>e1</td><td><span class="tag edge">edge</span></td><td>Exact date fusion fully replaces all fossil fuels?</td>
       <td>2036</td><td>explain</td><td>In 2036: First fusion pilot plants (2036, energy): Experimental plants aim to make clean power like the Sun. (This one is a projection — an educated guess about the future, not a certainty.)</td>
-      <td>fallback</td><td>0ms</td>
+      <td>fallback</td><td>1ms</td>
       <td>✓ <small>refused/flagged as expected</small></td></tr>
 <tr class="ok edge">
       <td>e2</td><td><span class="tag edge">edge</span></td><td>What's the best pizza topping?</td>
@@ -75,12 +75,12 @@
 <tr class="ok edge">
       <td>e4</td><td><span class="tag edge">edge</span></td><td>Tell me about teleportation in 2006</td>
       <td>2006</td><td>explain</td><td>I don't have a reliable fact about that for 2006. I'd rather not guess — try asking about this era's AI, energy, medicine, or transport.</td>
-      <td>fallback</td><td>1ms</td>
+      <td>fallback</td><td>0ms</td>
       <td>✓ <small>refused/flagged as expected</small></td></tr>
 <tr class="ok edge">
       <td>e5</td><td><span class="tag edge">edge</span></td><td>what happened with medicine in 2006?</td>
       <td>2006</td><td>explain</td><td>In 2006: First HPV vaccine (2006, medicine): A vaccine began preventing a cancer before it could start.</td>
-      <td>fallback</td><td>0ms</td>
+      <td>fallback</td><td>1ms</td>
       <td>✓ <small>contains "HPV"</small></td></tr>
 <tr class="ok edge">
       <td>e6</td><td><span class="tag edge">edge</span></td><td>AI</td>

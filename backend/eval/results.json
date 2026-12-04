@@ -5,8 +5,8 @@
     "passed": 12,
     "failed": 0,
     "passRate": 100,
-    "avgLatencyMs": 0,
-    "ranAt": "2026-12-04T00:56:43.609Z"
+    "avgLatencyMs": 1,
+    "ranAt": "2026-12-04T01:20:53.795Z"
   },
   "rows": [
     {
@@ -19,7 +19,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"2006\"",
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "h2",
@@ -31,7 +31,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"AlphaGo\"",
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "h3",
@@ -63,7 +63,7 @@
       "question": "any hint?",
       "era": "2026",
       "intent": "hint",
-      "answer": "I only know about this museum and our time-travel mission. Try asking what was invented in this era, or how to fix the prototype.",
+      "answer": "Look around the 2026 room for anything that lights up or reacts — that's usually where the puzzle hides. Take your time.",
       "source": "fallback",
       "pass": true,
       "why": "non-empty answer",
@@ -91,7 +91,7 @@
       "source": "fallback",
       "pass": true,
       "why": "refused/flagged as expected",
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "e2",
@@ -127,7 +127,7 @@
       "source": "fallback",
       "pass": true,
       "why": "refused/flagged as expected",
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "e5",
@@ -139,7 +139,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"HPV\"",
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "e6",

@@ -39,6 +39,10 @@ const STOP = new Set([
   // meta words about the domain itself (not concrete topics to match on)
   "innovation", "innovations", "invention", "inventions", "technology", "tech",
   "breakthrough", "discovery", "advance", "advancement", "development", "progress",
+  "invent", "invented", "created", "made", "built", "discovered",
+  // conversational glue ("hey, what's going on in 2016?")
+  "hey", "hi", "hello", "yo", "please", "so", "ok", "whats", "going", "now", "then",
+  "know", "like", "really", "some", "anything", "something", "were", "are", "will", "be",
 ]);
 
 const isYear = (t: string) => /^\d{4}$/.test(t);

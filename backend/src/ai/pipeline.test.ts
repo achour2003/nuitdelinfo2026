@@ -22,6 +22,13 @@ describe("pipeline routing + groundedness (regressions from live Phi tests)", ()
     expect(res.uncertainty).toMatch(/game state/i);
   });
 
+  it("greeting + real question still reaches the facts", async () => {
+    const { engine, generate } = fakeAI("In 2016, AlphaGo beat a Go champion, showing AI could master intuition games.");
+    const res = await ask({ question: "hey, what was invented in 2016?", era: "2016", intent: "explain" }, undefined, engine);
+    expect(generate).toHaveBeenCalled();
+    expect(res.source).toBe("ai");
+  });
+
   it("greeting is not labelled offline", async () => {
     const { engine } = fakeAI("unused");
     const res = await ask({ question: "hey", era: "2006", intent: "explain" }, undefined, engine);
