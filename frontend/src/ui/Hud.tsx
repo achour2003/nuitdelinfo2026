@@ -1,5 +1,6 @@
 import { ERAS, REQUIRED_DISCOVERIES } from '../game/eras';
 import type { Era, Progress } from '../game/types';
+import { Icon } from './Icon';
 
 export function Hud({
   era,
@@ -57,10 +58,10 @@ export function Hud({
         </section>
         <nav className="hud__actions" aria-label="Actions du musée">
           <button type="button" className="glass" onClick={onList}>
-            Inventions <kbd>L</kbd>
+            <Icon name="cube" size={16} /> Inventions <kbd>L</kbd>
           </button>
           <button type="button" className="glass" onClick={onCarnet}>
-            Carnet <kbd>C</kbd>
+            <Icon name="book" size={16} /> Carnet <kbd>C</kbd>
           </button>
           <button type="button" className="glass" onClick={onHelp}>
             Commandes <kbd>?</kbd>

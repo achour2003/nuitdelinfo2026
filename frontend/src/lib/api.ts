@@ -5,7 +5,7 @@
 import { errorContext, logger } from './logger';
 
 export function apiBase(): string {
-  return import.meta.env?.VITE_API_BASE ?? '';
+  return import.meta.env?.VITE_API_BASE ?? '/api';
 }
 
 export async function postJson<T>(path: string, body: unknown, timeoutMs = 8000): Promise<T> {

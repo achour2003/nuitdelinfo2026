@@ -1,25 +1,11 @@
 import { useCompanion } from '../companion/CompanionContext';
 import { Tiko } from '../companion/Tiko';
-import { ALL_EXHIBITS, ERAS } from '../game/eras';
+import { ERAS } from '../game/eras';
 import { useGame } from '../game/GameContext';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { visualFor } from '../scenes/eraConfig';
-import { ClockDial } from './ClockDial';
+import { Icon } from '../ui/Icon';
 import { JURY_QUERIES } from './copilotInfo';
-import { HeroCanvas } from './HeroCanvas';
-
-const CHAPTERS = [
-  { n: 'I', title: "L'accident", text: "2046. Tu es le premier à tester le prototype temporel. Il s'emballe entre tes mains. Un éclair — et Tiko, ton robot, est emporté avec toi." },
-  { n: 'II', title: 'Le musée', text: "2006. Même pièce, autre monde. Elle s'est changée en musée : chaque salle expose les inventions d'une décennie." },
-  { n: 'III', title: 'Le retour', text: "Examine les inventions, récolte leurs indices, joue à la borne d'arcade, réussis chaque contrôle de sortie… et rentre en 2046." },
-];
-
-const FEATURES = [
-  { icon: '🏛', title: '4 salles, 20 inventions', text: "Du smartphone à la fusion : chaque invention est présentée par Tiko et te donne un indice pour réparer le prototype." },
-  { icon: '🕹', title: 'Casse-Temps', text: "Une vraie borne d'arcade dans la salle de 2006 : casse les technologies obsolètes et attrape les fragments dorés." },
-  { icon: '🤖', title: 'Un copilote responsable', text: 'Tiko flotte à tes côtés, répond à tes questions et reste transparent sur ses limites. Il marche même sans IA.' },
-  { icon: '♿', title: 'Pour tout le monde', text: 'Jouable au clavier, lisible sans le son, animations réduites sur demande, vue 2.5D si la 3D ne passe pas.' },
-];
 
 export function HomePage() {
   const { progress, era, dispatch } = useGame();
@@ -27,48 +13,46 @@ export function HomePage() {
   const reducedMotion = useReducedMotion();
   const started = progress.phase !== 'intro' || progress.discovered.length > 0;
   const continuing = started && progress.phase !== 'finished';
-  const ticker = ALL_EXHIBITS.map((x) => `${x.year.replace('≈ ', '')} · ${x.title}`);
 
   return (
     <main id="main" tabIndex={-1} className="landing">
-      <section className="hero">
-        <HeroCanvas reducedMotion={reducedMotion} />
-        <nav className="topnav" aria-label="Navigation principale">
-          <a href="#/" className="brand">
-            <span className="brand__mark" aria-hidden="true" />
-            Tempora
+      <nav className="topnav" aria-label="Navigation principale">
+        <a href="#/" className="brand">
+          <span className="brand__mark"><Icon name="hourglass" size={25} /></span>
+          Tempora
+        </a>
+        <div className="topnav__links">
+          <a href="#salles" onClick={(e) => scrollTo(e, 'salles')}>
+            Les salles
           </a>
-          <div className="topnav__links">
-            <a href="#histoire" onClick={(e) => scrollTo(e, 'histoire')}>
-              L'histoire
-            </a>
-            <a href="#salles" onClick={(e) => scrollTo(e, 'salles')}>
-              Les salles
-            </a>
-            <a href="#tiko" onClick={(e) => scrollTo(e, 'tiko')}>
-              Tiko
-            </a>
-            <a href="#/copilot">Transparence IA</a>
-            <a href="#/museum" className="topnav__cta">
-              Essayer
-            </a>
-          </div>
-        </nav>
+          <a href="#tiko" onClick={(e) => scrollTo(e, 'tiko')}>
+            Tiko
+          </a>
+          <a href="#/copilot">Transparence IA</a>
+          <a href="#/museum" className="topnav__cta">
+            <Icon name="gamepad" size={18} /> Essayer le jeu
+          </a>
+        </div>
+      </nav>
+      <section className="hero">
+        <picture className="hero__art">
+          <source media="(max-width: 620px)" srcSet={`${import.meta.env.BASE_URL}art/observatory-mobile.webp`} />
+          <img src={`${import.meta.env.BASE_URL}art/observatory.webp`} alt="" fetchPriority="high" />
+        </picture>
         <div className="hero__content">
-          <p className="eyebrow">Musée du Temps · Nuit de l'Info 2026</p>
+          <p className="eyebrow">Aventure 3D <b aria-hidden="true">/</b> Nuit de l'Info 2026</p>
           <h1 className="hero__title">
             Tempora
-            <span>Quarante ans d'inventions. Un seul chemin pour rentrer.</span>
+            <span>Le Musée du Temps</span>
           </h1>
           <p className="hero__pitch">
-            Ton prototype temporel t'a projeté en <strong>2006</strong>. Traverse quatre salles d'inventions réelles et imaginées, comprends
-            comment elles ont façonné le monde… et répare la machine pour revenir en <strong>2046</strong>.
+            Explore quatre époques. Retrouve les fragments. Rentre en 2046.
           </p>
           <div className="hero__cta">
             <a className="btn btn--brass btn--hero" href="#/museum">
-              <span>{continuing ? `Reprendre · ${era.name}` : 'Essayer'}</span>
-              <span aria-hidden="true">→</span>
+              <Icon name="play" size={17} /> {continuing ? `Reprendre · ${era.name}` : 'Jouer l’aventure'}
             </a>
+            <a className="btn btn--ghost" href="#salles" onClick={(e) => scrollTo(e, 'salles')}><Icon name="map" size={18} /> Les salles</a>
             {started && (
               <button type="button" className="btn btn--ghost" onClick={() => dispatch({ type: 'RESET' })}>
                 Recommencer depuis 2046
@@ -76,49 +60,20 @@ export function HomePage() {
             )}
           </div>
           <p className="hero__ticket">
-            <span>Entrée libre</span>
-            <span>≈ 15 min</span>
-            <span>Clavier & souris</span>
+            <span><Icon name="clock" size={15} /> ≈ 15 min</span>
+            <span><Icon name="keyboard" size={17} /> Clavier &amp; souris</span>
             <span>Sans inscription</span>
           </p>
         </div>
-        <div className="hero__visual" aria-hidden="true">
-          <ClockDial reducedMotion={reducedMotion} />
-          <div className="hero__tiko">
-            <Tiko mood="happy" size={120} animated={!reducedMotion} />
-          </div>
-        </div>
-      </section>
-
-      <div className={`ticker ${reducedMotion ? 'ticker--static' : ''}`} aria-hidden="true">
-        <div className="ticker__track">
-          {[...ticker, ...ticker].map((t, i) => (
-            <span key={i}>{t}</span>
-          ))}
-        </div>
-      </div>
-
-      <section id="histoire" className="section" aria-labelledby="histoire-title">
-        <p className="eyebrow">L'histoire</p>
-        <h2 id="histoire-title" className="section__title">
-          Un aller simple pour 2006
-        </h2>
-        <ol className="chapters">
-          {CHAPTERS.map((c) => (
-            <li key={c.n} className="plaque">
-              <span className="plaque__n">{c.n}</span>
-              <h3>{c.title}</h3>
-              <p>{c.text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="hero__route" aria-hidden="true">2006 <i /> 2046</div>
       </section>
 
       <section id="salles" className="section" aria-labelledby="salles-title">
-        <p className="eyebrow">Le parcours</p>
-        <h2 id="salles-title" className="section__title">
-          Quatre salles, quatre époques
-        </h2>
+        <div className="collection-heading">
+          <div><p className="eyebrow">Le parcours</p>
+            <h2 id="salles-title" className="section__title">Les salles du musée</h2></div>
+          <span><Icon name="cube" size={17} /> {ERAS.reduce((n, e) => n + e.exhibits.length, 0)} inventions</span>
+        </div>
         <ol className="rooms">
           {ERAS.map((e) => {
             const v = visualFor(e.id);
@@ -126,6 +81,7 @@ export function HomePage() {
             return (
               <li key={e.id} className={`room-card ${done ? 'room-card--done' : ''}`} style={{ '--era': v.accent, '--era-bg': v.css } as React.CSSProperties}>
                 <div className="room-card__art" aria-hidden="true">
+                  <img src={`${import.meta.env.BASE_URL}art/${e.id}.webp`} alt="" loading="lazy" width="762" height="506" />
                   <span>{e.startYear}</span>
                 </div>
                 <div className="room-card__body">
@@ -135,33 +91,15 @@ export function HomePage() {
                     {e.startYear >= 2026 && <span className="tag tag--spec">Futur imaginé</span>}
                   </p>
                   <h3>{e.name}</h3>
-                  <p>{e.tagline}</p>
-                  <p className="room-card__comp">
-                    <span aria-hidden="true">⚙</span> {e.component.name} {done && <em>· récupéré</em>}
-                  </p>
+                  <details className="room-catalog">
+                    <summary>Les inventions <Icon name="plus" size={16} /></summary>
+                    <ul>{e.exhibits.map((x) => <li key={x.id}>{x.title}</li>)}</ul>
+                  </details>
                 </div>
               </li>
             );
           })}
         </ol>
-      </section>
-
-      <section className="section" aria-labelledby="features-title">
-        <p className="eyebrow">L'expérience</p>
-        <h2 id="features-title" className="section__title">
-          Jouer, comprendre, garder la main
-        </h2>
-        <ul className="features">
-          {FEATURES.map((f) => (
-            <li key={f.title} className="card">
-              <span className="features__icon" aria-hidden="true">
-                {f.icon}
-              </span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section id="tiko" className="section tiko-section" aria-labelledby="copilot-title">
@@ -171,14 +109,9 @@ export function HomePage() {
         <div>
           <p className="eyebrow">Ton guide</p>
           <h2 id="copilot-title" className="section__title">
-            Tiko t'explique, te guide, te prévient
+            Un indice de Tiko ?
           </h2>
-          <p>
-            <strong>Son rôle précis :</strong> présenter les inventions du musée, répondre à tes questions, diagnostiquer le prototype et
-            t'indiquer la prochaine étape. Il peut se tromper sur les dates, les salles 2026+ sont un futur imaginé, et il fonctionne aussi{' '}
-            <strong>sans IA</strong>.
-          </p>
-          <p className="muted">Essaie une question (la réponse apparaît dans la bulle de Tiko, en bas à droite) :</p>
+          <details><summary>Questions et réglages du guide</summary>
           <ul className="queries">
             {JURY_QUERIES.map((q) => (
               <li key={q.text}>
@@ -196,6 +129,7 @@ export function HomePage() {
             </button>
             <a href="#/copilot">Comment marche Tiko ?</a>
           </p>
+          </details>
         </div>
       </section>
 

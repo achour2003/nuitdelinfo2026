@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FragmentWorkshop } from '../minigames/FragmentWorkshop';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hintFor, useCompanion } from '../companion/CompanionContext';
 import { ERAS, REQUIRED_DISCOVERIES, findExhibit } from '../game/eras';
 import { useGame } from '../game/GameContext';
@@ -11,8 +12,8 @@ import { CinematicOverlay } from '../scenes/CinematicOverlay';
 import { ENDING, INTRO, type WorldCue } from '../scenes/cinematics';
 import { ARCADE_ID, MACHINE_ID, visualFor } from '../scenes/eraConfig';
 import { LiteRoom } from '../scenes/LiteRoom';
-import { MuseumCanvas } from '../scenes/MuseumCanvas';
-import { webglAvailable, type MuseumWorld, type SceneSpec } from '../scenes/MuseumWorld';
+
+import type { MuseumWorld, SceneSpec } from '../scenes/MuseumWorld';
 import { useCinematic } from '../scenes/useCinematic';
 import { WarpOverlay } from '../scenes/WarpOverlay';
 import { CarnetDialog } from '../ui/CarnetDialog';
@@ -21,6 +22,8 @@ import { ExhibitPanel } from '../ui/ExhibitPanel';
 import { HelpDialog } from '../ui/HelpDialog';
 import { Hud } from '../ui/Hud';
 import { TUTORIAL_STEPS, Tutorial, type TutorialStep } from '../ui/Tutorial';
+
+const MuseumCanvas = lazy(() => import('../scenes/MuseumCanvas').then(module => ({ default: module.MuseumCanvas })));
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -36,7 +39,8 @@ export function MuseumPage() {
   const companion = useCompanion();
   const reducedMotion = useReducedMotion();
   const worldRef = useRef<MuseumWorld | null>(null);
-  const [webglFailed, setWebglFailed] = useState(() => !webglAvailable());
+  const [worldReady,setWorldReady] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(() => !window.WebGLRenderingContext && !window.WebGL2RenderingContext);
   const lite = progress.liteMode || webglFailed;
   const [displayScene, setDisplayScene] = useState<SceneId>(() => initialScene(progress.phase, era.id));
   const displaySceneRef = useRef(displayScene);
@@ -101,20 +105,19 @@ export function MuseumPage() {
     }
   }, [progress.phase, era.id, dispatch, companion]);
 
-  const cine = useCinematic(cineLines, onCue, onCineDone);
+  const cine = useCinematic(lite || worldReady ? cineLines : null, onCue, onCineDone);
 
   /* -------------------------------------------------------- world syncing */
   const handleReady = useCallback(
     (world: MuseumWorld | null) => {
       worldRef.current = world;
+      setWorldReady(!!world);
       if (!world) return;
       const id = displaySceneRef.current;
       if (progress.phase === 'intro') world.showIntroStage(specRef.current('home2046'));
       else world.endCinematic(specRef.current(id));
     },
-    // Only on (re)creation of the world.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [progress.phase],
   );
 
   useEffect(() => {
@@ -148,6 +151,10 @@ export function MuseumPage() {
     worldRef.current?.setControlsEnabled(!blocked);
     if (!blocked) focusCanvas();
   }, [blocked, progress.phase, cineLines]);
+
+  useEffect(() => {
+    worldRef.current?.setOverlayOpen(!!openExhibit || showList || showHelp || showCarnet || progress.phase === 'exam' || progress.phase === 'arcade');
+  }, [openExhibit,showList,showHelp,showCarnet,progress.phase,lite]);
 
   /* ---------------------------------------------------------- time jumps */
   useEffect(() => {
@@ -309,7 +316,7 @@ export function MuseumPage() {
             onActivate={handleActivate}
           />
         ) : (
-          <MuseumCanvas events={worldEvents} reducedMotion={reducedMotion} onReady={handleReady} onFatal={handleFatal} />
+          <Suspense fallback={<p className="loading">Ouverture de la salle…</p>}><MuseumCanvas events={worldEvents} reducedMotion={reducedMotion} onReady={handleReady} onFatal={handleFatal} /></Suspense>
         )}
         {!lite && !blocked && <div className={`crosshair ${focusId ? 'crosshair--active' : ''}`} aria-hidden="true" />}
         {!lite && !blocked && focusLabel && (
@@ -379,7 +386,10 @@ export function MuseumPage() {
           onClose={() => dispatch({ type: 'CANCEL' })}
         />
       )}
-      {progress.phase === 'exam' && (
+      {progress.phase === 'exam' && !hasRoomComponent(progress) && (
+        <FragmentWorkshop era={era} onWin={() => dispatch({type:'FRAGMENTS_ASSEMBLED'})} onClose={() => dispatch({type:'CANCEL'})} />
+      )}
+      {progress.phase === 'exam' && hasRoomComponent(progress) && (
         <ExamDialog
           era={era}
           discovered={progress.discovered}
