@@ -4,5 +4,4 @@ coverage/
 .env
 *.log
 eval/traces.jsonl
-eval/webllm-runs.json
 data/
