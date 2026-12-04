@@ -50,4 +50,17 @@ describe("copilote routes", () => {
     expect(list).toHaveLength(4);
     expect(list.filter((q: { trap?: boolean }) => q.trap)).toHaveLength(1);
   });
+
+  it("POST /ai/feedback stores a rating (201) and rejects bad input (400)", async () => {
+    const ok = await app.inject({ method: "POST", url: "/ai/feedback", payload: { interactionId: "abc", rating: "up" } });
+    expect(ok.statusCode).toBe(201);
+    const bad = await app.inject({ method: "POST", url: "/ai/feedback", payload: { interactionId: "abc", rating: "nope" } });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it("GET /ai/stats reports live quality metrics", async () => {
+    const res = await app.inject({ method: "GET", url: "/ai/stats" });
+    expect(res.statusCode).toBe(200);
+    expect(typeof res.json()).toBe("object");
+  });
 });
