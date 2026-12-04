@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { LogFn } from "./ai/ask";
+import { makeLangfuseTracer } from "./obs/langfuse";
+import { useLangfuse } from "./obs/trace";
 import { registerAiRoutes } from "./routes/ai";
 
 /** Structured log line `{timestamp, component, level, message, context}` (hard rule #4). */
@@ -15,5 +17,11 @@ const stdoutLog: LogFn = (entry) => {
  * Everything AI lives behind these routes — the browser never holds a key.
  */
 export async function registerCopilote(app: FastifyInstance, log: LogFn = stdoutLog): Promise<void> {
+  // Self-hosted Langfuse when LANGFUSE_* is set; otherwise local JSONL traces only.
+  const langfuse = makeLangfuseTracer();
+  if (langfuse) {
+    useLangfuse(langfuse);
+    log({ level: "info", component: "ai", message: "langfuse tracer enabled" });
+  }
   registerAiRoutes(app, log);
 }

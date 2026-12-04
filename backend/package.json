@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "langfuse": "^3.39.2"
   },
   "private": true,
   "type": "module",
