@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { LIMITS, buildAskRequest, toApiEra } from './ai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LIMITS, buildAskRequest, engineLabel, fetchAiStats, fetchCopiloteMeta, toApiEra } from './ai';
 
 describe('companion API client (shared/ai.ts contract)', () => {
   it('names eras by year', () => {
@@ -20,5 +20,28 @@ describe('companion API client (shared/ai.ts contract)', () => {
 
   it('omits empty optional fields (additionalProperties: false)', () => {
     expect(buildAskRequest({ question: 'Salut', era: 'e2026' })).toEqual({ question: 'Salut', era: '2026' });
+  });
+});
+
+describe('transparency endpoints', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('names the engine the server runs', () => {
+    expect(engineLabel('foundry:Phi-4-mini-instruct')).toBe('Phi-4-mini-instruct (Microsoft Foundry, Azure)');
+    expect(engineLabel('anthropic:claude-opus-4-8')).toContain('Claude (Anthropic)');
+    expect(engineLabel('ollama:qwen2.5:1.5b')).toBe('qwen2.5:1.5b (Ollama, hébergé par nous)');
+    expect(engineLabel('scripted')).toContain('mode dégradé');
+  });
+
+  it('reads /ai/meta and /ai/stats through the /api prefix', async () => {
+    const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify({ url }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchCopiloteMeta()).toEqual({ url: '/api/ai/meta' });
+    expect(await fetchAiStats()).toEqual({ url: '/api/ai/stats' });
+  });
+
+  it('fails on an HTTP error so the page can say the server is down', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 503 })));
+    await expect(fetchAiStats()).rejects.toThrow('GET /ai/stats -> HTTP 503');
   });
 });

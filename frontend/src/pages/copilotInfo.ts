@@ -1,8 +1,7 @@
 /**
  * Facts shown on "Comment marche notre copilote" (défi A).
- * Owner: Oussama — keep in sync with backend/src/ai (model, calls per use).
+ * Owner: Oussama. The model and the AI calls are read live from GET /ai/meta and GET /ai/stats.
  */
-export const MODEL_NAME = 'Claude (Anthropic) — claude-opus-4-8, appelé uniquement par notre serveur';
 
 export const JURY_QUERIES: { text: string; trap: boolean; expected: string }[] = [
   {
