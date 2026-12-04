@@ -14,7 +14,7 @@ import { CinematicOverlay } from '../scenes/CinematicOverlay';
 import { ENDING, INTRO, type WorldCue } from '../scenes/cinematics';
 import { ARCADE_ID, MACHINE_ID, visualFor } from '../scenes/eraConfig';
 import { LiteRoom } from '../scenes/LiteRoom';
-import { TikoConversation } from '../companion/TikoConversation';
+import { TikoDialogue } from '../companion/TikoDialogue';
 
 import type { MuseumWorld, SceneSpec } from '../scenes/MuseumWorld';
 import { useCinematic } from '../scenes/useCinematic';
@@ -140,6 +140,12 @@ export function MuseumPage() {
   useEffect(() => {
     if (companion.bubble) worldRef.current?.tikoSpeak();
   }, [companion.bubble]);
+
+  // Dialogue: Tiko comes in front of the player while they talk.
+  useEffect(() => {
+    worldRef.current?.setTikoTalking(companion.conversationOpen);
+  }, [companion.conversationOpen]);
+  const tikoAnchor = useCallback(() => worldRef.current?.tikoScreenPoint() ?? null, []);
 
   const blocked =
     !!cineLines ||
@@ -353,10 +359,11 @@ export function MuseumPage() {
           onCarnet={() => setShowCarnet(true)}
           onList={() => setShowList(true)}
           onHelp={() => setShowHelp(true)}
+          onTalk={() => companion.openConversation({ exhibitId: aimedExhibit })}
         />
       )}
       {!cineLines && !jump && progress.phase === 'explore' && !openExhibit && !showList && !showHelp && !showCarnet && !showSecret && (
-        <TikoConversation subjectId={companion.conversationOpen ? companion.focusExhibit : aimedExhibit} />
+        <TikoDialogue subjectId={companion.conversationOpen ? companion.focusExhibit : aimedExhibit} anchor={tikoAnchor} />
       )}
 
       {fx && <WarpOverlay key={`${cine.index}-${fx}`} mode={fx} reducedMotion={reducedMotion} />}

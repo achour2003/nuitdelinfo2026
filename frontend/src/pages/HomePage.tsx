@@ -1,5 +1,5 @@
 import { useCompanion } from '../companion/CompanionContext';
-import { TikoConversation } from '../companion/TikoConversation';
+import { TikoDialogue } from '../companion/TikoDialogue';
 import { ERAS } from '../game/eras';
 import { useGame } from '../game/GameContext';
 import { visualFor } from '../scenes/eraConfig';
@@ -124,7 +124,7 @@ export function HomePage() {
           </p>
           </details>
         </div>
-        <TikoConversation variant="page" />
+        <TikoDialogue variant="page" />
       </section>
 
       <footer className="footer">

@@ -612,86 +612,94 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .companion { right: .65rem; bottom: .65rem; }
   .companion__avatar { width: 55px; height: 55px; }
 }
-/* ============================================== CONVERSATION WITH TIKO */
-/* Docked on the right, next to the 3D Tiko: you look at something, you ask him. */
-.talk {
-  display: flex; flex-direction: column; gap: .7rem;
-  background: linear-gradient(180deg, rgba(18, 26, 44, .94), rgba(9, 13, 24, .96));
-  border: 1px solid var(--line-strong); border-radius: 18px; padding: 1rem 1rem .9rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 24px 60px rgba(0, 0, 0, .5);
-  backdrop-filter: blur(14px);
+/* ===================================================== DIALOGUE WITH TIKO */
+/* Game-style: comic bubble in front of Tiko's face + RPG dialogue bar at the bottom. */
+.comic-anchor { position: fixed; z-index: 31; left: 0; top: 0; pointer-events: none; transform: translateX(calc(-100% - 34px)); --tail-y: 60%; }
+.comic-anchor.comic-anchor--parked { left: auto !important; top: auto !important; right: 5.5rem; bottom: 15rem; transform: none; }
+.dialogue--world:not(.dialogue--open) .comic-anchor.comic-anchor--parked { bottom: 6rem; }
+.comic-live { display: contents; }
+.comic {
+  position: relative; pointer-events: auto; width: max-content; max-width: min(360px, 42vw);
+  background: #fffaf0; color: #1b1508; border: 3px solid #1b1508; border-radius: 26px;
+  padding: .8rem 1.05rem .7rem; box-shadow: 6px 6px 0 rgba(10, 8, 4, .55);
+  font: 600 1.02rem/1.45 'Comic Neue', 'Segoe Print', var(--sans);
+  animation: comic-pop .28s cubic-bezier(.2, 1.4, .4, 1) both;
 }
-.talk--dock {
-  position: fixed; z-index: 30; right: 1.1rem; top: 5.2rem; bottom: 1.1rem; width: min(400px, calc(100vw - 2.2rem));
-  animation: talk-in .28s cubic-bezier(.2, .8, .2, 1) both;
-}
-.talk--page { position: relative; max-width: 560px; min-height: 440px; width: 100%; }
-.talk__head { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .7rem; }
-.talk__avatar { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, rgba(94, 242, 224, .2), transparent 70%); border: 1px solid rgba(94, 242, 224, .35); }
-.talk__who h2 { margin: 0; font: italic 600 1.35rem/1.1 var(--serif); }
-.talk__status { margin: .1rem 0 0; font-size: .76rem; color: var(--cyan); letter-spacing: .04em; }
-.talk__icon { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; font-size: 1.05rem; }
-.talk__subject { margin: 0; padding: .5rem .75rem; border-radius: 10px; background: rgba(227, 194, 127, .08); border: 1px dashed var(--line-strong); font: italic 500 .95rem var(--serif); color: var(--ivory); }
-.talk__subject span { font: 700 .62rem var(--sans); text-transform: uppercase; letter-spacing: .2em; color: var(--brass); margin-right: .45rem; font-style: normal; }
-.talk__subject em { color: var(--muted); font-style: normal; }
-.talk__settings { border: 1px solid var(--line); border-radius: 12px; display: grid; gap: .45rem; font-size: .86rem; padding: .6rem .8rem; margin: 0; }
-.talk__settings legend { font: 700 .66rem var(--sans); text-transform: uppercase; letter-spacing: .18em; color: var(--brass); padding: 0 .3rem; }
-.talk__settings label { display: flex; align-items: center; gap: .5rem; }
-.talk__settings select { margin-left: auto; font: inherit; background: var(--ink-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
-.talk__stats { margin: .2rem 0 0; color: var(--muted); font-size: .76rem; }
-.talk__log { list-style: none; margin: 0; padding: .2rem .1rem; flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: .55rem; scroll-behavior: smooth; }
-.talk--page .talk__log { max-height: 320px; }
-.talk__empty { margin: auto; text-align: center; color: var(--muted); font: italic 500 .95rem var(--serif); max-width: 26ch; }
-.msg { max-width: 88%; padding: .6rem .8rem; border-radius: 14px; animation: msg-in .22s ease-out both; }
-.msg p { margin: 0; font-size: .93rem; line-height: 1.5; }
-.msg--tiko { align-self: flex-start; background: rgba(94, 242, 224, .07); border: 1px solid rgba(94, 242, 224, .22); border-bottom-left-radius: 4px; }
-.msg--user { align-self: flex-end; background: linear-gradient(135deg, rgba(227, 194, 127, .2), rgba(227, 194, 127, .1)); border: 1px solid var(--line-strong); border-bottom-right-radius: 4px; }
-.msg__about { display: block; font: 700 .6rem var(--sans); text-transform: uppercase; letter-spacing: .14em; color: var(--brass); margin-bottom: .15rem; }
-.msg__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .4rem; }
-.msg__source { font: 700 .6rem var(--sans); text-transform: uppercase; letter-spacing: .12em; padding: .15em .6em; border-radius: 999px; }
-.msg__source--ai { color: var(--cyan); background: rgba(94, 242, 224, .12); }
-.msg__source--fallback { color: var(--brass); background: rgba(227, 194, 127, .14); }
-.msg__source--refused { color: var(--danger); background: rgba(255, 122, 122, .12); }
-.msg__limit { font-size: .72rem; color: var(--muted); font-style: italic; }
-.msg__rate { margin-left: auto; display: inline-flex; gap: .2rem; }
-.msg__rate button { padding: .1em .45em; font-size: .85rem; border-radius: 8px; background: transparent; }
-.msg__rate button[aria-pressed='true'] { border-color: var(--brass); background: rgba(227, 194, 127, .15); }
-.msg--typing { display: inline-flex; gap: 5px; padding: .75rem .9rem; }
-.msg--typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); opacity: .4; animation: typing 1s ease-in-out infinite; }
-.msg--typing span:nth-child(2) { animation-delay: .15s; }
-.msg--typing span:nth-child(3) { animation-delay: .3s; }
-.talk__chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.talk__chips .chip { font-size: .82rem; padding: .35em .85em; }
-.chip--hint { font-family: var(--sans); font-style: normal; border-color: var(--line-strong); }
-.talk__form { display: flex; gap: .45rem; }
-.talk__form input { flex: 1; font: inherit; padding: .65em .9em; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--text); }
-.talk__form input:focus-visible { outline: var(--focus); outline-offset: 1px; }
-.talk__disclaimer { margin: 0; font-size: .72rem; color: var(--muted); text-align: center; }
+/* Tail pointing right, at Tiko's face. */
+.comic::after, .comic::before { content: ''; position: absolute; top: calc(var(--tail-y) - 12px); border-style: solid; }
+.comic::before { right: -24px; border-width: 12px 0 12px 24px; border-color: transparent transparent transparent #1b1508; }
+.comic::after { right: -17px; border-width: 9px 0 9px 18px; border-color: transparent transparent transparent #fffaf0; margin-top: 3px; }
+.comic-anchor--parked .comic::before, .comic-anchor--parked .comic::after { top: auto; bottom: -22px; right: 34px; transform: rotate(90deg); }
+.comic__text { margin: 0; white-space: pre-wrap; max-height: 40vh; overflow-y: auto; }
+.comic__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin-top: .5rem; padding-top: .4rem; border-top: 2px dashed rgba(27, 21, 8, .25); font-family: var(--sans); }
+.comic__source { font: 800 .6rem var(--sans); text-transform: uppercase; letter-spacing: .12em; padding: .18em .6em; border-radius: 999px; border: 2px solid #1b1508; }
+.comic__source--ai { background: #9af3e8; }
+.comic__source--fallback { background: #f3dc9a; }
+.comic__source--refused { background: #ffb1b1; }
+.comic__limit { font-size: .7rem; font-style: italic; color: #5d5240; font-weight: 500; }
+.comic__rate { margin-left: auto; display: inline-flex; gap: .2rem; }
+.comic__rate button { padding: .05em .4em; border: 2px solid #1b1508; border-radius: 8px; background: #fff; color: #1b1508; font-size: .85rem; }
+.comic__rate button[aria-pressed='true'] { background: #f3dc9a; }
+.comic--thinking { padding: .7rem 1rem; }
+.comic__dots { display: inline-flex; gap: 6px; margin: 0; }
+.comic__dots span { width: 9px; height: 9px; border-radius: 50%; background: #1b1508; animation: typing 1s ease-in-out infinite; }
+.comic__dots span:nth-child(2) { animation-delay: .15s; }
+.comic__dots span:nth-child(3) { animation-delay: .3s; }
 
-/* Closed: a speech bubble beside the robot + a small launcher, right-middle of the view. */
-.talk-bubble-zone { position: fixed; z-index: 30; right: 1.1rem; bottom: 1.1rem; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; max-width: min(380px, calc(100vw - 2.2rem)); }
-.talk-bubble {
-  position: relative; background: #fbf6ea; color: #1a160d; border: 1px solid var(--brass); border-radius: 16px 16px 4px 16px;
-  padding: .75rem .9rem .6rem; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); animation: msg-in .25s ease-out both;
+.dialog-bar { position: fixed; z-index: 30; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(980px, calc(100vw - 2rem)); display: grid; gap: .5rem; animation: bar-up .25s ease-out both; }
+.dialog-bar__you { justify-self: end; margin: 0 1rem 0 0; max-width: 60%; padding: .45rem .8rem; border-radius: 14px 14px 4px 14px; background: linear-gradient(135deg, rgba(227, 194, 127, .28), rgba(227, 194, 127, .14)); border: 1px solid var(--line-strong); color: var(--ivory); font-size: .9rem; backdrop-filter: blur(8px); }
+.dialog-bar__you span { font: 800 .62rem var(--sans); text-transform: uppercase; letter-spacing: .18em; color: var(--brass); margin-right: .4rem; }
+.dialog-bar__frame {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: start;
+  padding: 1.05rem 1.1rem 1rem; border-radius: 16px; background: linear-gradient(180deg, rgba(17, 24, 42, .96), rgba(8, 12, 22, .97));
+  border: 2px solid var(--brass); box-shadow: inset 0 0 0 4px rgba(8, 12, 22, .9), inset 0 0 0 5px rgba(227, 194, 127, .3), 0 18px 50px rgba(0, 0, 0, .55);
 }
-.talk-bubble p { margin: 0 0 .45rem; font: 500 .96rem/1.5 var(--serif); }
-.talk-bubble__actions { display: flex; align-items: center; gap: .4rem; }
-.talk-bubble__actions .btn { color: #1a160d; border-color: #c9a25a; }
-.talk-bubble__actions kbd { color: #1a160d; background: rgba(0, 0, 0, .06); border-color: rgba(0, 0, 0, .25); }
-.talk-bubble__close { margin-left: auto; background: transparent; border: none; color: #6b5a3a; font-size: 1.2rem; padding: 0 .3em; }
-.talk-launch { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .9rem .35rem .4rem; border-radius: 999px; background: rgba(9, 13, 24, .88); border: 1px solid var(--line-strong); backdrop-filter: blur(10px); }
-.talk-launch:hover { border-color: var(--brass); }
-.talk-launch__muted { font-size: .7rem; color: var(--muted); }
+.dialog-bar__name { position: absolute; top: -.95rem; left: 1.2rem; padding: .2rem .9rem; border-radius: 8px; background: var(--brass-grad); color: #1b1408; display: flex; align-items: baseline; gap: .5rem; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.dialog-bar__name strong { font: italic 700 1.05rem var(--serif); }
+.dialog-bar__name small { font-size: .68rem; font-weight: 700; opacity: .8; }
+.dialog-bar__body { grid-column: 1 / 3; display: grid; gap: .55rem; padding-top: .35rem; }
+.dialog-bar__subject { margin: 0; font-size: .82rem; color: var(--muted); }
+.dialog-bar__subject strong { color: var(--ivory); font-family: var(--serif); font-style: italic; }
+.dialog-bar__choices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .4rem; }
+.dialog-bar__choices button { width: 100%; text-align: left; padding: .5em .75em; border-radius: 10px; background: rgba(244, 234, 214, .05); font-size: .88rem; }
+.dialog-bar__choices button:hover { background: rgba(227, 194, 127, .14); border-color: var(--brass); }
+.dialog-bar__choices kbd { margin-right: .4rem; }
+.dialog-bar__form { display: flex; gap: .45rem; }
+.dialog-bar__form input { flex: 1; font: inherit; padding: .6em .85em; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .4); color: var(--text); }
+.dialog-bar__tools { display: flex; flex-direction: column; gap: .35rem; padding-top: .3rem; }
+.dialog-bar__tools button { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 10px; font-size: 1.05rem; }
+.dialog-bar__panel { margin: 0; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(8, 12, 22, .96); display: grid; gap: .45rem; font-size: .86rem; max-height: 34vh; overflow: auto; }
+.dialog-bar__panel legend { font: 700 .66rem var(--sans); text-transform: uppercase; letter-spacing: .18em; color: var(--brass); }
+.dialog-bar__panel label { display: flex; align-items: center; gap: .5rem; }
+.dialog-bar__panel select { margin-left: auto; font: inherit; background: var(--ink-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+.dialog-bar__stats { margin: .2rem 0 0; color: var(--muted); font-size: .76rem; }
+.dialog-bar__journal { list-style: none; }
+.journal__line strong { color: var(--brass); margin-right: .35rem; }
+.journal__line--tiko strong { color: var(--cyan); }
+.dialog-bar__empty { color: var(--muted); font-style: italic; }
+.dialog-bar__disclaimer { margin: 0; text-align: center; font-size: .7rem; color: var(--muted); text-shadow: 0 1px 4px #000; }
+/* While talking: the dialogue owns the bottom of the screen. */
+.museum:has(.dialog-bar) .objective, .museum:has(.dialog-bar) .tutorial { display: none; }
+.hud__talk { border-color: var(--brass) !important; }
 .focus-prompt__sep { display: inline-block; width: 1px; height: 1em; background: var(--line-strong); margin: 0 .6rem; vertical-align: -2px; }
 .ask__lead { margin: 0 0 .6rem; color: var(--muted); font-size: .88rem; }
 .chip--talk { font-family: var(--sans); font-style: normal; border-color: var(--line-strong); }
-.tiko-section:has(.talk--page) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+
+/* Pages (home, copilot): a 2D Tiko with the same bubble, the bar below. */
+.dialogue--page { display: grid; gap: 1rem; width: 100%; }
+.dialogue--page .dialogue__stage { display: flex; align-items: center; gap: 1.4rem; min-height: 190px; flex-direction: row-reverse; justify-content: flex-end; }
+.dialogue--page .dialogue__stage-bubble { flex: 1; display: flex; justify-content: flex-end; }
+.dialogue--page .comic { max-width: 100%; }
+.dialogue--page .dialog-bar { position: static; transform: none; width: 100%; animation: none; }
+.dialogue--page .dialog-bar__choices { grid-template-columns: 1fr; }
+.tiko-section:has(.dialogue--page) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: start; }
 @media (max-width: 900px) {
-  .tiko-section:has(.talk--page) { grid-template-columns: 1fr; }
-  .talk--dock { top: auto; height: min(70dvh, 560px); }
+  .tiko-section:has(.dialogue--page) { grid-template-columns: 1fr; }
+  .dialog-bar__frame { grid-template-columns: 1fr auto; }
+  .comic { max-width: min(300px, 70vw); }
 }
-@keyframes talk-in { from { opacity: 0; transform: translateX(24px); } }
-@keyframes msg-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes comic-pop { from { opacity: 0; transform: scale(.6) rotate(-3deg); } }
+@keyframes bar-up { from { opacity: 0; transform: translate(-50%, 18px); } }
 @keyframes typing { 50% { opacity: 1; transform: translateY(-3px); } }
 
 /* Respect the OS "reduce motion" preference everywhere (hard rule #3). */
