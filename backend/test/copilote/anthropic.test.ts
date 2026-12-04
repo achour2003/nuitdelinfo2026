@@ -19,7 +19,7 @@ describe('anthropic engine', () => {
     expect(res).toEqual({ text: 'AlphaGo, partner!', engine: 'anthropic:claude-opus-4-8' });
     const [params, options] = create.mock.calls[0] as unknown as [Record<string, unknown>, { timeout: number }];
     expect(params.model).toBe('claude-opus-4-8');
-    expect(params.system).toContain('MISSION STATE');
+    expect(params.system).toContain('ÉTAT DE LA MISSION');
     expect(params.messages).toEqual([{ role: 'user', content: 'what about AI?' }]);
     expect(options.timeout).toBeGreaterThan(0);
   });

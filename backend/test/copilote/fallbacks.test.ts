@@ -16,18 +16,20 @@ describe('fallbackAnswer (degraded mode)', () => {
     expect(fallbackAnswer('explain', '2016', 'tell me about AI')).toContain('AlphaGo');
   });
 
-  it('flags future eras as projections', () => {
-    expect(fallbackAnswer('explain', '2036', 'energy').toLowerCase()).toContain('projection');
+  it('tells future eras as facts of the museum, in French', () => {
+    const answer = fallbackAnswer('explain', '2036', 'energy');
+    expect(answer).toMatch(/^En 2036, une grande avancée/);
+    expect(answer.toLowerCase()).not.toContain('projection');
   });
 
   it('names the era component from the shared catalog', () => {
-    expect(COMPONENT['2006']).toBe('chrono coil');
-    expect(fallbackAnswer('repair', '2036', '')).toContain('fusion cell');
-    expect(missionState('2016').nextStep).toContain('sync crystal');
+    expect(COMPONENT['2006']).toBe('bobine chronale');
+    expect(fallbackAnswer('repair', '2036', '')).toContain('cellule de fusion');
+    expect(missionState('2016').nextStep).toContain('cristal de synchronisation');
   });
 
   it('hints without solving the puzzle', () => {
-    expect(fallbackAnswer('hint', '2026', '')).toMatch(/exhibits/);
+    expect(fallbackAnswer('hint', '2026', '')).toMatch(/inventions/);
   });
 });
 

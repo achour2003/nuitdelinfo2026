@@ -34,14 +34,14 @@ describe('pipeline: free conversation, verified specifics', () => {
     expect(ok.uncertainty).toMatch(/game itself/);
     const bad = await askWith('The power cell is at 80%, almost ready!', { question: "how's the machine?", era: '2006', intent: 'diagnose' });
     expect(bad).toMatchObject({ source: 'fallback', calls: 1 });
-    expect(bad.answer).toContain('25%');
+    expect(bad.answer).toContain('25 %');
   });
 
   it('repair: an answer must name the real component', async () => {
     const bad = await askWith('We need a flux capacitor from the basement!', { question: 'what do we need?', era: '2016', intent: 'repair' });
-    expect(bad.answer).toContain('sync crystal');
+    expect(bad.answer).toContain('cristal de synchronisation');
     expect(bad.source).toBe('fallback');
-    const ok = await askWith("We need the sync crystal! Beat this era's quiz and it's ours.", { question: 'what do we need?', era: '2016', intent: 'repair' });
+    const ok = await askWith('Il nous faut le cristal de synchronisation ! Réussis le contrôle de sortie.', { question: 'what do we need?', era: '2016', intent: 'repair' });
     expect(ok.source).toBe('ai');
   });
 
@@ -66,7 +66,7 @@ describe('pipeline: free conversation, verified specifics', () => {
     expect(open.source).toBe('ai');
     expect(open.uncertainty).toMatch(/best guess/);
     const unknown = await askWith('Kids loved the songs of 2004!', { question: 'what music did kids listen to?', era: '2006' });
-    expect(unknown.answer).toMatch(/not in my museum records/);
+    expect(unknown.answer).toMatch(/pas dans mes fiches/);
   });
 
   it('passes the last 6 chat turns to the engine', async () => {
@@ -80,7 +80,7 @@ describe('pipeline: free conversation, verified specifics', () => {
     const engine: AiEngine = { id: 'fake-ai', generate: vi.fn(async () => Promise.reject(new Error('429'))) };
     const res = await ask({ question: "how's the machine?", era: '2006', intent: 'diagnose' }, { engine, log });
     expect(res).toMatchObject({ source: 'fallback', usedAI: false, calls: 1 });
-    expect(res.answer).toContain('Power cell');
+    expect(res.answer).toContain('Cellule d’énergie');
     expect(res.uncertainty).toMatch(/busy or offline/);
     expect(log.warn).toHaveBeenCalledWith('backend.ai', 'model call failed, scripted fallback', expect.objectContaining({ error: 'Error: 429' }));
   });

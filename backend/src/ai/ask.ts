@@ -103,7 +103,7 @@ export async function ask(req: AskRequest, { engine, log }: AskDeps): Promise<As
     log.warn(AI_COMPONENT, 'model answer rejected', { ...where, engine: engine.id, reason: verdict.reason, answer });
     const safe =
       intent === 'explain' && docs.length === 0
-        ? `Hmm, I'm not sure about the details of that one: it's not in my museum records. Want to hear what was new in ${req.era}?`
+        ? `Hmm, je ne connais pas les détails de celle-là : elle n'est pas dans mes fiches. Tu veux savoir ce qui est né en ${req.era} ?`
         : (await scriptedEngine.generate(input)).text.trim();
     return reply(safe, 'fallback', 1, NOTE.verified);
   }

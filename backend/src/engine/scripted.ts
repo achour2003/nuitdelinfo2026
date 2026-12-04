@@ -10,10 +10,7 @@ export const scriptedEngine: AiEngine = {
   async generate(input: GenerateInput): Promise<GenerateResult> {
     const top = input.docs[0];
     if (input.intent === 'explain' && top) {
-      const caveat = top.projected
-        ? ' (This one is a projection: an educated guess about the future, not a certainty.)'
-        : '';
-      return { engine: 'scripted', text: `In ${input.era}: ${top.text}${caveat}` };
+      return { engine: 'scripted', text: `En ${input.era} : ${top.text}` };
     }
     return { engine: 'scripted', text: fallbackAnswer(input.intent, input.era, input.question) };
   },
