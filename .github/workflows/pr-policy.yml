@@ -76,7 +76,11 @@ jobs:
       - name: Size label (XL blocks)
         run: |
           # Lockfiles et fichiers générés (dashboards Grafana, snapshots) ne comptent pas.
-          total=$(git diff --numstat "$BASE_SHA...$HEAD_SHA" -- . \
+          # PR empilée reciblée sur main : ses commits déjà mergés (SHA réécrits par le rebase-merge)
+          # ne comptent pas — on mesure à partir du plus ancien commit dont le patch est nouveau.
+          oldest=$(git rev-list --cherry-pick --right-only --no-merges --reverse "$BASE_SHA...$HEAD_SHA" | head -1)
+          from="${oldest:+$oldest^}"; from="${from:-$HEAD_SHA}"
+          total=$(git diff --numstat "$from" "$HEAD_SHA" -- . \
             ':(exclude)**/package-lock.json' ':(exclude)**/pnpm-lock.yaml' ':(exclude)**/yarn.lock' \
             ':(exclude)**/.terraform.lock.hcl' ':(exclude)infra/observability/grafana/dashboards/*.json' \
             ':(exclude)**/__snapshots__/**' | awk '{ a += ($1 == "-" ? 0 : $1); d += ($2 == "-" ? 0 : $2) } END { print a + d + 0 }')
