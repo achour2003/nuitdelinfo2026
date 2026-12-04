@@ -201,6 +201,8 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
               buildAskRequest({ question: q, era: era.id, intent: opts?.intent ?? 'explain', context: contextFor(progress, era, exhibitId), history }),
             );
             setAiCalls((n) => n + (res.calls ?? 0));
+            // The server's own scripted answer is generic: the museum card says it better.
+            if (res.source === 'fallback') throw new Error('server fallback');
             push({ from: 'tiko', text: res.answer, mood: res.source === 'refused' ? 'worried' : 'thinking', source: res.source, uncertainty: res.uncertainty, answerId: res.id });
             return;
           } catch {
