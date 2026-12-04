@@ -631,12 +631,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .comic::after { right: -17px; border-width: 9px 0 9px 18px; border-color: transparent transparent transparent #fffaf0; margin-top: 3px; }
 .comic-anchor--parked .comic::before, .comic-anchor--parked .comic::after { top: auto; bottom: -22px; right: 34px; transform: rotate(90deg); }
 .comic__text { margin: 0; white-space: pre-wrap; max-height: 40vh; overflow-y: auto; }
-.comic__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin-top: .5rem; padding-top: .4rem; border-top: 2px dashed rgba(27, 21, 8, .25); font-family: var(--sans); }
-.comic__source { font: 800 .6rem var(--sans); text-transform: uppercase; letter-spacing: .12em; padding: .18em .6em; border-radius: 999px; border: 2px solid #1b1508; }
-.comic__source--ai { background: #9af3e8; }
-.comic__source--fallback { background: #f3dc9a; }
-.comic__source--refused { background: #ffb1b1; }
-.comic__limit { font-size: .7rem; font-style: italic; color: #5d5240; font-weight: 500; }
+.comic__meta { display: flex; justify-content: flex-end; margin-top: .4rem; font-family: var(--sans); }
 .comic__rate { margin-left: auto; display: inline-flex; gap: .2rem; }
 .comic__rate button { padding: .05em .4em; border: 2px solid #1b1508; border-radius: 8px; background: #fff; color: #1b1508; font-size: .85rem; }
 .comic__rate button[aria-pressed='true'] { background: #f3dc9a; }
@@ -672,12 +667,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .dialog-bar__panel legend { font: 700 .66rem var(--sans); text-transform: uppercase; letter-spacing: .18em; color: var(--brass); }
 .dialog-bar__panel label { display: flex; align-items: center; gap: .5rem; }
 .dialog-bar__panel select { margin-left: auto; font: inherit; background: var(--ink-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
-.dialog-bar__stats { margin: .2rem 0 0; color: var(--muted); font-size: .76rem; }
 .dialog-bar__journal { list-style: none; }
 .journal__line strong { color: var(--brass); margin-right: .35rem; }
 .journal__line--tiko strong { color: var(--cyan); }
 .dialog-bar__empty { color: var(--muted); font-style: italic; }
-.dialog-bar__disclaimer { margin: 0; text-align: center; font-size: .7rem; color: var(--muted); text-shadow: 0 1px 4px #000; }
 /* While talking: the dialogue owns the bottom of the screen. */
 .museum:has(.dialog-bar) .objective, .museum:has(.dialog-bar) .tutorial { display: none; }
 .hud__talk { border-color: var(--brass) !important; }
@@ -688,8 +681,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 /* Pages (home, copilot): a 2D Tiko with the same bubble, the bar below. */
 .dialogue--page { display: grid; gap: 1rem; width: 100%; }
 .dialogue--page .dialogue__stage { display: flex; align-items: center; gap: 1.4rem; min-height: 190px; flex-direction: row-reverse; justify-content: flex-end; }
-.dialogue--page .dialogue__stage-bubble { flex: 1; display: flex; justify-content: flex-end; }
-.dialogue--page .comic { max-width: 100%; }
+.dialogue--page .dialogue__stage-bubble { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+.dialogue--page .comic { width: auto; max-width: min(100%, 460px); }
 .dialogue--page .dialog-bar { position: static; transform: none; width: 100%; animation: none; }
 .dialogue--page .dialog-bar__choices { grid-template-columns: 1fr; }
 .tiko-section:has(.dialogue--page) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: start; }

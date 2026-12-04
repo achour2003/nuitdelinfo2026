@@ -5,10 +5,14 @@ import { useReducedMotion } from '../lib/useReducedMotion';
 import { useCompanion, type ChatMessage } from './CompanionContext';
 import { Tiko } from './Tiko';
 
-const SOURCE_LABEL = { ai: 'IA', fallback: 'Fiche du musée', refused: 'Garde-fou' } as const;
 const GENERAL_CHOICES = ['Que dois-je faire maintenant ?', 'Qu’est-ce qui ne va pas avec le prototype ?', 'Raconte-moi cette salle.'];
 
 export type ScreenPoint = { x: number; y: number; visible: boolean } | null;
+
+/** How long a line stays on screen: enough to read it (≈ 15 characters per second), then it fades. */
+export function readingMs(text: string): number {
+  return Math.min(16000, Math.max(3500, 1800 + text.length * 65));
+}
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -51,11 +55,9 @@ function ComicBubble({ msg, thinking, interactive }: { msg: ChatMessage | null; 
               {typed}
             </p>
             <p className="sr-only">Tiko : {msg.text}</p>
-            {msg.source && (
+            {interactive && msg.answerId && (
               <div className="comic__meta">
-                <span className={`comic__source comic__source--${msg.source}`}>{SOURCE_LABEL[msg.source]}</span>
-                {msg.uncertainty && <span className="comic__limit">{msg.uncertainty}</span>}
-                {interactive && msg.answerId && (
+                {(
                   <span className="comic__rate" role="group" aria-label="Cette réponse t’a aidé ?">
                     <button type="button" aria-label="Utile" aria-pressed={msg.rating === 'up'} disabled={!!msg.rating} onClick={() => c.rate(msg.id, 'up')}>
                       <span aria-hidden="true">👍</span>
@@ -95,7 +97,15 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
   const lastTiko = [...c.messages].reverse().find((m) => m.from === 'tiko') ?? null;
   const lastPlayer = [...c.messages].reverse().find((m) => m.from === 'user') ?? null;
   const bubbleMsg = open ? lastTiko : c.bubble;
-  const showBubble = !c.settings.muted && (!!bubbleMsg || (open && c.busy));
+  // A line disappears once it has been read; the journal keeps the whole conversation.
+  const [readId, setReadId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!bubbleMsg || c.busy) return;
+    const t = setTimeout(() => setReadId(bubbleMsg.id), readingMs(bubbleMsg.text));
+    return () => clearTimeout(t);
+  }, [bubbleMsg, c.busy]);
+  const unread = !!bubbleMsg && bubbleMsg.id !== readId;
+  const showBubble = !c.settings.muted && (unread || (open && c.busy));
 
   const send = (text: string) => {
     const q = text.trim();
@@ -162,7 +172,7 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
 
   const bubble = (
     <div className="comic-live" aria-live="polite" aria-atomic="true" role="status">
-      {showBubble && <ComicBubble msg={bubbleMsg} thinking={open && c.busy} interactive={open} />}
+      {showBubble && <ComicBubble key={open && c.busy ? 'thinking' : bubbleMsg?.id} msg={bubbleMsg} thinking={open && c.busy} interactive={open} />}
     </div>
   );
 
@@ -191,7 +201,7 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
           <div className="dialog-bar__frame">
             <div className="dialog-bar__name">
               <strong>Tiko</strong>
-              <small>{c.busy ? 'réfléchit…' : progress.aiEnabled ? 'IA · notre serveur' : 'fiches du musée'}</small>
+              {c.busy && <small>réfléchit…</small>}
             </div>
             <div className="dialog-bar__body">
               {subject && (
@@ -282,11 +292,8 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
                     if (!e.target.checked) c.say('aiOff');
                   }}
                 />
-                IA activée (sinon : fiches du musée)
+                Réponses intelligentes
               </label>
-              <p className="dialog-bar__stats">
-                Appels IA cette session : {c.aiCalls} · <a href="#/copilot">Comment je fonctionne ?</a>
-              </p>
             </fieldset>
           )}
           {panel === 'journal' && (
@@ -299,7 +306,6 @@ export function TikoDialogue({ subjectId, variant = 'world', anchor }: { subject
               ))}
             </ol>
           )}
-          <p className="dialog-bar__disclaimer">Tiko peut se tromper, surtout sur les dates précises et le futur (imaginé).</p>
         </section>
       )}
     </div>
