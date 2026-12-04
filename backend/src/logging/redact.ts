@@ -11,6 +11,8 @@ const TEXT_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/\bsk-[A-Za-z0-9]{20,}/g, '[redacted-key]'],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]'],
+  // The admin token may travel in the query string (EventSource cannot send headers).
+  [/([?&](?:token|access_token|api_?key)=)[^&#\s]*/gi, '$1[redacted]'],
 ];
 
 const MAX_DEPTH = 6;

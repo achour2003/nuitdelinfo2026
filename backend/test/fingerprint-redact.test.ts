@@ -90,6 +90,11 @@ describe('redaction', () => {
     );
   });
 
+  it('hides a token passed in the query string', () => {
+    expect(redactText('/logs/stream?token=s3cret&x=1')).toBe('/logs/stream?token=[redacted]&x=1');
+    expect(redactText('/issues?status=open&api_key=k')).toBe('/issues?status=open&api_key=[redacted]');
+  });
+
   it('walks nested values and caps size', () => {
     const deep: Record<string, unknown> = {};
     let cursor = deep;
