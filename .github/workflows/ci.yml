@@ -50,7 +50,7 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: |
           [ -f package-lock.json ] || { echo "::error::package-lock.json manquant — l'usine Toyota fait 'npm ci' et échouera. Commitez le lockfile."; exit 1; }
-          npm ci
+          npm ci --ignore-scripts
 
       - name: Lint
         if: steps.detect.outputs.present == 'true'

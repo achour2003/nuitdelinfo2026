@@ -5,7 +5,8 @@
 FROM node:22-alpine AS deps
 WORKDIR /app/backend
 COPY backend/package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+# Lockfile obligatoire (versions figées) ; pas de scripts d'installation des dépendances.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 FROM node:22-alpine AS build
 WORKDIR /app
