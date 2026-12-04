@@ -63,4 +63,11 @@ describe("copilote routes", () => {
     expect(res.statusCode).toBe(200);
     expect(typeof res.json()).toBe("object");
   });
+
+  it("GET /ui/companion serves the test chat; unknown page is 404", async () => {
+    const ok = await app.inject({ method: "GET", url: "/ui/companion" });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.body).toContain("Companion");
+    expect((await app.inject({ method: "GET", url: "/ui/nope" })).statusCode).toBe(404);
+  });
 });

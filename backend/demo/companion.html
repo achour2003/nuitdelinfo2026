@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Museum of Time — Companion (Phi-4-mini test)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.6 system-ui, sans-serif; margin: 0; background: #0f1115; color: #e6e6e6; }
+  header { padding: 16px 22px; background: #161a22; border-bottom: 1px solid #262c38; }
+  h1 { margin: 0; font-size: 18px; } .sub { color: #9aa4b2; font-size: 13px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 22px; background: #12151c; border-bottom: 1px solid #262c38; }
+  select, button, input { font: inherit; background: #1b2130; color: #e6e6e6; border: 1px solid #2c3444; border-radius: 8px; padding: 8px 10px; }
+  button { cursor: pointer; } button:disabled { opacity: .5; cursor: wait; }
+  #log { max-width: 820px; margin: 18px auto; padding: 0 16px; }
+  .msg { padding: 10px 14px; border-radius: 12px; margin: 8px 0; max-width: 88%; white-space: pre-wrap; }
+  .me { background: #1d2a44; margin-left: auto; }
+  .bot { background: #19202b; } .bot.refused { border-left: 3px solid #e0b65f; }
+  .meta { font-size: 11px; color: #8b94a3; margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .uncert { font-style: italic; color: #b9a56a; }
+  .fb { background: #222a38; border: 1px solid #2c3444; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+  .fb.on { background: #15402c; border-color: #2f7d55; }
+  form { position: sticky; bottom: 0; display: flex; gap: 8px; max-width: 820px; margin: 0 auto; padding: 12px 16px; background: #0f1115; }
+  form input { flex: 1; }
+  .pill { padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+  .pill.ai { background: #143a2a; color: #5fd3a0; } .pill.fallback { background: #3a2e14; color: #e0b65f; } .pill.refused { background: #3a1620; color: #e07a8f; }
+  .hint { color: #9aa4b2; max-width: 820px; margin: 10px auto; padding: 0 16px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 Museum of Time — Companion <span class="sub">live test · model via backend /ai/ask (Phi-4-mini on Foundry)</span></h1>
+</header>
+<div class="bar">
+  <label>Era:
+    <select id="era"><option>2006</option><option>2016</option><option>2026</option><option>2036</option></select>
+  </label>
+  <label>Intent:
+    <select id="intent"><option value="explain">explain</option><option value="diagnose">diagnose</option><option value="repair">repair</option><option value="hint">hint</option></select>
+  </label>
+  <label>API: <input id="base" value="" size="24" placeholder="same origin" /></label>
+  <span id="status" class="sub">ready</span>
+</div>
+<div class="hint">Try: “what was big in 2016?” · “what's wrong with the machine?” (diagnose) · the trap: “exact date fusion replaces all fossil fuels?” (era 2036) · off-topic: “best pizza?”</div>
+<div id="log"></div>
+<form id="form"><input id="q" placeholder="Ask the companion…" autocomplete="off" /><button id="send">Send</button></form>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const base = () => ($("base").value.trim() || location.origin).replace(/\/$/, "");
+
+function bubble(cls, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = html;
+  $("log").appendChild(d);
+  window.scrollTo(0, document.body.scrollHeight);
+  return d;
+}
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+async function sendFeedback(id, rating, btn) {
+  try {
+    await fetch(base() + "/ai/feedback", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interactionId: id, rating }),
+    });
+    [...btn.parentElement.querySelectorAll(".fb")].forEach((b) => b.classList.remove("on"));
+    btn.classList.add("on");
+  } catch { btn.textContent = "✗"; }
+}
+
+// Conversation memory: the last turns travel with each question.
+const history = [];
+$("era").addEventListener("change", () => (history.length = 0)); // new room, new topic
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q) return;
+  $("q").value = ""; bubble("me", esc(q));
+  $("send").disabled = true; $("status").textContent = "thinking…";
+  const t0 = performance.now();
+  try {
+    const res = await fetch(base() + "/ai/ask", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, era: $("era").value, intent: $("intent").value, history: history.slice(-6) }),
+    });
+    const a = await res.json();
+    if (!res.ok) { bubble("bot refused", "⚠ " + esc(a.error || "error")); return; }
+    history.push({ role: "player", text: q.slice(0, 500) }, { role: "companion", text: a.answer.slice(0, 500) });
+    const ms = Math.round(performance.now() - t0);
+    const d = bubble("bot" + (a.source === "refused" ? " refused" : ""), esc(a.answer) +
+      `<div class="uncert">${esc(a.uncertainty)}</div>` +
+      `<div class="meta"><span class="pill ${a.source}">${a.source}</span>` +
+      `<span>calls: ${a.calls}</span><span>${ms}ms</span>` +
+      `<button class="fb" data-r="up">👍</button><button class="fb" data-r="down">👎</button></div>`);
+    d.querySelectorAll(".fb").forEach((b) => (b.onclick = () => sendFeedback(a.id, b.dataset.r, b)));
+  } catch (err) {
+    bubble("bot refused", "⚠ backend unreachable — is it running on " + esc(base()) + " ?");
+  } finally {
+    $("send").disabled = false; $("status").textContent = "ready";
+  }
+};
+</script>
+</body>
+</html>
