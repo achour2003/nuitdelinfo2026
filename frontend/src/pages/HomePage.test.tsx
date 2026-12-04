@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../test-utils';
 import { CopilotPage } from './CopilotPage';
@@ -7,19 +7,14 @@ import { HomePage } from './HomePage';
 describe('HomePage', () => {
   beforeEach(() => localStorage.clear());
 
-  it('presents the story, the entry point and the copilot with its trap query', () => {
+  it('presents the game, the rooms and Tiko without technical details', () => {
     renderWithProviders(<HomePage />);
     expect(screen.getByRole('heading', { level: 1, name: /Tempora/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Essayer/ })[0]).toHaveAttribute('href', '#/museum');
+    expect(screen.getAllByRole('link', { name: /Essayer|Jouer/ })[0]).toHaveAttribute('href', '#/museum');
     expect(screen.getByRole('heading', { name: 'Les salles du musée' })).toBeInTheDocument();
-    expect(screen.getByText('piège')).toBeInTheDocument();
-  });
-
-  it('switches AI off (degraded mode) from the home page', () => {
-    renderWithProviders(<HomePage />);
-    fireEvent.click(screen.getByRole('button', { name: "Couper l'IA" }));
-    expect(screen.getByText('désactivée — mode dégradé')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "Réactiver l'IA" })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tiko, ton assistant IA' })).toBeInTheDocument();
+    expect(screen.queryByText(/Transparence IA/)).toBeNull();
+    expect(screen.queryByText('piège')).toBeNull();
   });
 });
 
