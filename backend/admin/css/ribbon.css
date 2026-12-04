@@ -52,6 +52,7 @@
 .health button:hover { border-color: var(--line); }
 .health button[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-lo); }
 .health .name { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; min-width: 0; }
+.health .component { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .health .lamp { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .health .lamp.ok { background: var(--ok); }
 .health .lamp.degraded { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
