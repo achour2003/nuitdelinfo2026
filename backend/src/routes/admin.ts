@@ -1,5 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 
 /**
@@ -43,21 +42,27 @@ const SECURITY_HEADERS = {
 };
 
 export async function adminRoutes(app: FastifyInstance) {
-  const files = consoleFiles();
+  // Read once at startup: a request never touches the disk, so it cannot be used to hammer it.
+  const bodies = new Map(
+    [...consoleFiles()].map(([path, type]) => [path, { type, body: readFileSync(new URL(path, ADMIN_DIR)) }]),
+  );
+  const notFound = { error: 'Not found' };
+
   // Relative, so it also works behind the reverse proxy's /api prefix.
   app.get('/admin', async (_request, reply) => reply.redirect('admin/'));
 
   // `/admin/logs` is the path named in docs/defis.md; it opens the same console.
   for (const path of ['/admin/', '/admin/logs']) {
-    app.get(path, async (_request, reply) =>
-      reply.headers(SECURITY_HEADERS).type(TYPES.html).send(await readFile(new URL('index.html', ADMIN_DIR))),
-    );
+    app.get(path, async (_request, reply) => {
+      const page = bodies.get('index.html');
+      if (!page) return reply.status(404).send(notFound);
+      return reply.headers(SECURITY_HEADERS).type(page.type).send(page.body);
+    });
   }
 
   app.get<{ Params: { '*': string } }>('/admin/*', async (request, reply) => {
-    const path = request.params['*'];
-    const type = files.get(path);
-    if (!type) return reply.status(404).send({ error: 'Not found' });
-    return reply.headers(SECURITY_HEADERS).type(type).send(await readFile(new URL(path, ADMIN_DIR)));
+    const file = bodies.get(request.params['*']);
+    if (!file) return reply.status(404).send(notFound);
+    return reply.headers(SECURITY_HEADERS).type(file.type).send(file.body);
   });
 }
