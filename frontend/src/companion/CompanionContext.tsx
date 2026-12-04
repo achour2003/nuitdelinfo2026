@@ -62,8 +62,13 @@ export function contextFor(progress: Progress, era: Era, exhibitId?: string): st
     `Composants réparés : ${progress.componentsEarned.length}/${ERAS.length}.`,
     `Inventions examinées ici : ${discoveredInCurrentEra(progress)}/${era.exhibits.length}.`,
   ];
-  if (x) parts.push(`Le joueur regarde : ${x.title} (${x.year}, ${x.field}${x.speculative ? ', futur imaginé' : ''}).`);
-  return parts.join(' ');
+  if (x) {
+    parts.push(`Le joueur regarde : ${x.title} (${x.year}, ${x.field}${x.speculative ? ', futur imaginé' : ''}).`);
+    // The museum's own card, so the model answers with our facts, not from memory.
+    parts.push(`Fiche du musée : ${x.summary}`);
+  }
+  // Language rule first: the context is clipped to 500 characters by the client.
+  return [`Réponds en français, en 2 ou 3 phrases simples.`, ...parts].join(' ');
 }
 
 /** Last turns of the conversation, in the backend's vocabulary. */
