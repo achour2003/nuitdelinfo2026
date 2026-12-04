@@ -29,7 +29,14 @@ describe('museum content', () => {
     expect(new Set(comps).size).toBe(comps.length);
   });
 
-  it('flags imagined futures as speculative and the past as real', () => {
+  it('tells every future invention from 2046 with a real starting point, never as "imaginary"', () => {
+    for (const x of ALL_EXHIBITS.filter((e) => e.speculative)) {
+      expect(x.impact).toMatch(/^Point de départ réel/);
+      expect(`${x.summary} ${x.question.prompt} ${x.question.explanation}`).not.toMatch(/imagin|fiction|fictif/i);
+    }
+  });
+
+  it('flags the 2026+ rooms as speculative and the past as real', () => {
     for (const x of ALL_EXHIBITS) {
       expect(x.speculative).toBe(x.era === 'e2026' || x.era === 'e2036');
     }

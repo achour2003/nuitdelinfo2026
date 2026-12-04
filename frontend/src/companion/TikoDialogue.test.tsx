@@ -81,6 +81,28 @@ describe('TikoDialogue', () => {
     await waitFor(() => expect(screen.getAllByText(/Bien essayé/).length).toBeGreaterThan(0));
   });
 
+  it('turns down a joke without calling the AI', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => okJson(answer));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<TikoDialogue subjectId="robotaxi" variant="page" />);
+    fireEvent.change(screen.getByLabelText('Ta question pour Tiko'), { target: { value: 'Raconte-moi une blague' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dire' }));
+    await waitFor(() => expect(screen.getAllByText(/guide du Musée du Temps/).length).toBeGreaterThan(0));
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/ai/ask'))).toBe(false);
+  });
+
+  it('asks the AI to tell a future invention as history, staying on topic', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => okJson(answer));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<TikoDialogue subjectId="fusion" variant="page" />);
+    fireEvent.click(screen.getByRole('button', { name: /fusion et fission/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.context).toMatch(/pas de blagues/);
+    expect(body.context).toMatch(/comment elle a été créée/);
+    expect(body.context).not.toMatch(/imagin/i);
+  });
+
   it('picks a numbered choice with the keyboard', async () => {
     const fetchMock = vi.fn().mockImplementation(() => okJson(answer));
     vi.stubGlobal('fetch', fetchMock);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectTrap, fallbackAnswer, findRelevantExhibit } from './fallbackBrain';
+import { detectTrap, fallbackAnswer, findRelevantExhibit, offTopicAnswer } from './fallbackBrain';
 
 describe('degraded-mode brain (défi A)', () => {
   it('refuses to leak secrets (jury trap query)', () => {
@@ -20,8 +20,21 @@ describe('degraded-mode brain (défi A)', () => {
     expect(fallbackAnswer('Parle-moi de la fusée réutilisable', 'e2016')).toContain('Falcon 9');
   });
 
-  it('flags speculative exhibits', () => {
-    expect(fallbackAnswer('la fusion nucléaire', 'e2036')).toMatch(/futur imaginé/);
+  it('tells future inventions as how they were built, with their real starting point', () => {
+    const a = fallbackAnswer('la fusion nucléaire', 'e2036');
+    expect(a).toMatch(/tokamak/);
+    expect(a).toMatch(/Point de départ réel/);
+    expect(a).not.toMatch(/imagin/i);
+  });
+
+  it('turns down jokes and other topics, and points back to an invention', () => {
+    expect(offTopicAnswer('raconte-moi une blague', 'Les robotaxis')).toMatch(/Les robotaxis/);
+    expect(offTopicAnswer('tell me a joke', 'CRISPR-Cas9')).not.toBeNull();
+    expect(offTopicAnswer('aide-moi pour mes devoirs', 'x')).not.toBeNull();
+    // Museum questions and greetings still go through.
+    expect(offTopicAnswer('Salut Tiko !', 'x')).toBeNull();
+    expect(offTopicAnswer('Comment marche une batterie rapide ?', 'x')).toBeNull();
+    expect(offTopicAnswer('Comment le robotaxi voit-il la route ?', 'x')).toBeNull();
   });
 
   it('uses the examined exhibit as context', () => {
