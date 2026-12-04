@@ -5,7 +5,7 @@ import { discoveredInCurrentEra, nextStep } from '../game/progress';
 import type { Era, Progress } from '../game/types';
 import { askCompanion, buildAskRequest, sendFeedback, type AnswerSource, type AskIntent, type ChatTurn, type FeedbackRating } from '../lib/ai';
 import { logger } from '../lib/logger';
-import { fallbackAnswer } from './fallbackBrain';
+import { fallbackAnswer, offTopicAnswer } from './fallbackBrain';
 import { react, type Mood, type Situation, type Vars } from './reactions';
 import { INSISTENT_DELAY_MS, loadSettings, saveSettings, shouldSpeak, type CompanionSettings } from './settings';
 
@@ -55,20 +55,30 @@ interface CompanionValue {
 const CompanionContext = createContext<CompanionValue | null>(null);
 
 /** Game context sent with a question (≤ 500 chars): room, repairs, what the player looks at. */
+export const TIKO_RULE =
+  'Réponds en français, en 2 ou 3 phrases simples. Parle seulement des inventions du musée et de la réparation du prototype ; pas de blagues ni d’autres sujets.';
+
 export function contextFor(progress: Progress, era: Era, exhibitId?: string): string {
   const x = exhibitId ? findExhibit(exhibitId) : undefined;
-  const parts = [
+  // Rules first: the context is clipped to 500 characters by the client.
+  if (x) {
+    return [
+      TIKO_RULE,
+      // Future rooms are told from 2046: how it was built, as museum history.
+      x.speculative ? 'Raconte comment elle a été créée, comme un fait historique vu de 2046.' : '',
+      `Le joueur regarde : ${x.title} (${x.year}).`,
+      // The museum's own card, so the model answers with our facts, not from memory.
+      `Fiche du musée : ${x.summary}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+  return [
+    TIKO_RULE,
     `Salle « ${era.name} » (${era.years}).`,
     `Composants réparés : ${progress.componentsEarned.length}/${ERAS.length}.`,
     `Inventions examinées ici : ${discoveredInCurrentEra(progress)}/${era.exhibits.length}.`,
-  ];
-  if (x) {
-    parts.push(`Le joueur regarde : ${x.title} (${x.year}, ${x.field}${x.speculative ? ', futur imaginé' : ''}).`);
-    // The museum's own card, so the model answers with our facts, not from memory.
-    parts.push(`Fiche du musée : ${x.summary}`);
-  }
-  // Language rule first: the context is clipped to 500 characters by the client.
-  return [`Réponds en français, en 2 ou 3 phrases simples.`, ...parts].join(' ');
+  ].join(' ');
 }
 
 /** Last turns of the conversation, in the backend's vocabulary. */
@@ -177,6 +187,12 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       const about = exhibitId ? findExhibit(exhibitId)?.title : undefined;
       const history = historyFrom(messagesRef.current);
       push({ from: 'user', text: q, about });
+      // Tiko is a museum guide: jokes and other topics never reach the AI.
+      const offTopic = offTopicAnswer(q, about ?? era.exhibits[0].title);
+      if (offTopic) {
+        push({ from: 'tiko', text: offTopic, mood: 'thinking', source: 'refused' });
+        return;
+      }
       setBusy(true);
       try {
         if (progress.aiEnabled) {
@@ -185,6 +201,8 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
               buildAskRequest({ question: q, era: era.id, intent: opts?.intent ?? 'explain', context: contextFor(progress, era, exhibitId), history }),
             );
             setAiCalls((n) => n + (res.calls ?? 0));
+            // The server's own scripted answer is generic: the museum card says it better.
+            if (res.source === 'fallback') throw new Error('server fallback');
             push({ from: 'tiko', text: res.answer, mood: res.source === 'refused' ? 'worried' : 'thinking', source: res.source, uncertainty: res.uncertainty, answerId: res.id });
             return;
           } catch {
