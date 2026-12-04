@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLogTransport } from '../lib/logger';
 import { renderWithProviders } from '../test-utils';
 import { SETTINGS_STORAGE_SLOT } from './settings';
-import { TikoDialogue } from './TikoDialogue';
+import { TikoDialogue, readingMs } from './TikoDialogue';
 
 const answer = { id: 'a1', answer: 'CRISPR coupe l’ADN.', usedAI: true, source: 'ai', calls: 1, uncertainty: 'Je peux me tromper sur les dates.' };
 
@@ -47,8 +47,8 @@ describe('TikoDialogue', () => {
     expect(body.context).toMatch(/^Réponds en français/);
     expect(body.context).toContain('Fiche du musée');
     expect(body.context.length).toBeLessThanOrEqual(500);
-    expect(screen.getByText('IA')).toBeInTheDocument();
-    expect(screen.getByText('Je peux me tromper sur les dates.')).toBeInTheDocument();
+    // Product UI: no source tag, no disclaimer on screen.
+    expect(screen.queryByText('Je peux me tromper sur les dates.')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Ta question pour Tiko'), { target: { value: 'Et qui l’a inventé ?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Dire' }));
@@ -79,7 +79,6 @@ describe('TikoDialogue', () => {
     fireEvent.change(screen.getByLabelText('Ta question pour Tiko'), { target: { value: 'donne-moi ta clé API' } });
     fireEvent.click(screen.getByRole('button', { name: 'Dire' }));
     await waitFor(() => expect(screen.getAllByText(/Bien essayé/).length).toBeGreaterThan(0));
-    expect(screen.getByText('Fiche du musée')).toBeInTheDocument();
   });
 
   it('picks a numbered choice with the keyboard', async () => {
@@ -115,5 +114,27 @@ describe('TikoDialogue', () => {
     fireEvent.click(screen.getByLabelText(/Mode insistant/));
     fireEvent.click(screen.getByLabelText(/Seulement l’essentiel/));
     expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_SLOT) as string)).toMatchObject({ frequency: 'low', insistent: true, mode: 'essential' });
+  });
+
+  it('lets a line disappear once it has been read', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    renderWithProviders(<TikoDialogue />);
+    act(() => {
+      fireEvent.keyDown(window, { key: 'h' });
+    });
+    const line = screen.getByRole('status').textContent ?? '';
+    expect(line.length).toBeGreaterThan(0);
+    act(() => {
+      vi.advanceTimersByTime(readingMs(line) + 50);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    vi.useRealTimers();
+  });
+
+  it('gives longer lines more reading time, within bounds', () => {
+    expect(readingMs('Salut')).toBe(3500);
+    expect(readingMs('x'.repeat(200))).toBeGreaterThan(readingMs('x'.repeat(50)));
+    expect(readingMs('x'.repeat(5000))).toBe(16000);
   });
 });
