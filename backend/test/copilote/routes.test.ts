@@ -47,6 +47,40 @@ describe('POST /ai/ask on the backend app (degraded mode)', () => {
   });
 });
 
+describe('POST /ai/feedback and GET /ai/stats', () => {
+  let app: FastifyInstance;
+  beforeAll(async () => {
+    ({ app } = await buildApp({ config, copilote: { engine: scriptedEngine, log } }));
+  });
+  afterAll(() => app.close());
+
+  const ask = async (question: string) =>
+    (await app.inject({ method: 'POST', url: '/ai/ask', payload: { question, era: '2016' } })).json();
+  const rate = (payload: object) => app.inject({ method: 'POST', url: '/ai/feedback', payload });
+  const stats = async () => (await app.inject({ method: 'GET', url: '/ai/stats' })).json();
+
+  it('counts every player action and the AI calls it spent', async () => {
+    await ask('What happened with AI in 2016?');
+    await ask('best pizza topping?');
+    expect(await stats()).toMatchObject({
+      actions: 2,
+      aiCalls: 0,
+      callsPerAction: 0,
+      bySource: { ai: 0, fallback: 1, refused: 1 },
+    });
+  });
+
+  it('records a vote on a served answer, and refuses unknown ids and bad bodies', async () => {
+    const { id } = await ask('Tell me about rockets in 2016');
+    expect((await rate({ id, rating: 'up' })).statusCode).toBe(204);
+    expect((await rate({ id: 'not-an-answer', rating: 'up' })).statusCode).toBe(404);
+    expect((await rate({ id, rating: 'meh' })).statusCode).toBe(400);
+    expect((await rate({ rating: 'up' })).statusCode).toBe(400);
+    expect((await stats()).feedback).toEqual({ up: 1, down: 0 });
+    expect(log.info).toHaveBeenCalledWith('backend.ai', 'answer rated', { rating: 'up' });
+  });
+});
+
 describe('AI_ENABLED=false', () => {
   const saved = { ...process.env };
   afterEach(() => {
