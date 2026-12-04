@@ -1,11 +1,14 @@
 import { useCompanion } from '../companion/CompanionContext';
 import { TikoConversation } from '../companion/TikoConversation';
 import { useGame } from '../game/GameContext';
-import { JURY_QUERIES, MODEL_NAME } from './copilotInfo';
+import { JURY_QUERIES } from './copilotInfo';
+import { MeasuredCalls, ServerModel, useLiveAi } from './LiveAiFacts';
 
 export function CopilotPage() {
   const companion = useCompanion();
   const { progress, dispatch } = useGame();
+  // Re-read after each question, so the measured count follows the player.
+  const live = useLiveAi(companion.aiCalls);
   return (
     <main id="main" tabIndex={-1} className="doc-page">
       <h1>Comment marche notre copilote, Tiko ?</h1>
@@ -21,7 +24,7 @@ export function CopilotPage() {
 
       <section>
         <h2>Modèle utilisé</h2>
-        <p>{MODEL_NAME}.</p>
+        <ServerModel {...live} />
         <p>
           Ton navigateur ne contacte jamais l'IA directement et <strong>ne voit jamais de clé API</strong> : il appelle notre route{' '}
           <code>POST /ai/ask</code>, et c'est le serveur qui parle au modèle.
@@ -31,9 +34,10 @@ export function CopilotPage() {
       <section>
         <h2>Données envoyées</h2>
         <ul>
-          <li>Ta question (300 caractères maximum).</li>
+          <li>Ta question (500 caractères maximum) et ce que tu cherches à faire (comprendre, diagnostiquer, réparer, indice).</li>
           <li>La salle où tu te trouves (ex. « 2006 – 2016 »).</li>
           <li>L'identifiant de l'exposé que tu examines, s'il y en a un.</li>
+          <li>Les 6 derniers messages de la conversation, pour que Tiko garde le fil.</li>
         </ul>
         <p>
           <strong>Jamais envoyé :</strong> nom, compte, position, historique de navigation, cookies publicitaires.
@@ -70,6 +74,7 @@ export function CopilotPage() {
           </tbody>
         </table>
         <p>Compteur de cette session : {companion.aiCalls} appel(s).</p>
+        <MeasuredCalls {...live} />
       </section>
 
       <section>
