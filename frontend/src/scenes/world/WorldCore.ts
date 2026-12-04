@@ -247,13 +247,10 @@ export class WorldCore {
     this.scene.onBeforeRenderObservable.add(() => this.tick());
     this.scene.onPointerObservable.add((info) => {
       if (info.type !== PointerEventTypes.POINTERTAP || !this.controlsEnabled) return;
-      if (this.engine.isPointerLock) {
-        if (this.focused) this.events.onActivate(this.focused);
-        return;
-      }
+      // Never capture the mouse: the player looks around by dragging (or with the arrow
+      // keys) and keeps a free cursor for the HUD. Clicking an exhibit examines it.
       const id = info.pickInfo?.pickedMesh?.metadata?.interactId as string | undefined;
       if (id && (info.pickInfo?.distance ?? 99) < 9) this.events.onActivate(id);
-      else if (!id) this.engine.enterPointerlock();
     });
 
     this.onKeyDown = (e: KeyboardEvent) => {
