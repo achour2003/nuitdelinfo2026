@@ -1,6 +1,7 @@
 import type { AskRequest, AskResponse, CopilotMeta } from "../../../shared/ai";
 import { aiAvailable, MODEL } from "./client";
 import { FALLBACK_UNCERTAINTY } from "./fallbacks";
+import { AI_UNCERTAINTY } from "./prompt";
 import { retrieve } from "../rag/retriever";
 import { guardGrounding, guardInput, guardOutput } from "../guardrails/guardrails";
 import { scriptedEngine } from "../engine/scripted";
@@ -53,14 +54,12 @@ export async function ask(
       latencyMs: Date.now() - started,
       answer,
     });
-    return {
-      id,
-      answer,
-      usedAI: opts.usedAI,
-      source,
-      calls: opts.calls,
-      uncertainty: FALLBACK_UNCERTAINTY,
-    };
+    const uncertainty = opts.guard
+      ? "I stick to what I can verify about the museum — that's why I held back there."
+      : opts.usedAI
+        ? AI_UNCERTAINTY
+        : FALLBACK_UNCERTAINTY;
+    return { id, answer, usedAI: opts.usedAI, source, calls: opts.calls, uncertainty };
   };
 
   // 1. INPUT guard

@@ -5,8 +5,8 @@
     "passed": 12,
     "failed": 0,
     "passRate": 100,
-    "avgLatencyMs": 1,
-    "ranAt": "2026-12-03T23:26:56.997Z"
+    "avgLatencyMs": 0,
+    "ranAt": "2026-12-04T00:37:21.307Z"
   },
   "rows": [
     {
@@ -19,7 +19,7 @@
       "source": "fallback",
       "pass": true,
       "why": "contains \"2006\"",
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "h2",

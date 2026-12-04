@@ -36,6 +36,9 @@ const STOP = new Set([
   // generic filler — a query made only of these is a non-specific "what's here?"
   "big", "happen", "happened", "cool", "important", "great", "famous", "best",
   "thing", "things", "stuff", "any", "there", "here", "was", "new", "give",
+  // meta words about the domain itself (not concrete topics to match on)
+  "innovation", "innovations", "invention", "inventions", "technology", "tech",
+  "breakthrough", "discovery", "advance", "advancement", "development", "progress",
 ]);
 
 const isYear = (t: string) => /^\d{4}$/.test(t);

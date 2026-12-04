@@ -64,9 +64,14 @@ export function guardGrounding(
   return { allow: true };
 }
 
-/** OUTPUT guard: belt-and-braces cleanup of a generated answer. */
+/**
+ * OUTPUT guard: keep the companion concise regardless of model verbosity.
+ * Small models ramble; we enforce AT MOST 2 sentences + a hard length cap.
+ */
 export function guardOutput(answer: string): string {
-  // Collapse whitespace, trim, cap length so the companion stays concise.
   const clean = answer.replace(/\s+/g, " ").trim();
-  return clean.length > 400 ? clean.slice(0, 397) + "…" : clean;
+  const sentences = clean.match(/[^.!?]+[.!?]+/g);
+  let out = sentences ? sentences.slice(0, 2).map((s) => s.trim()).join(" ") : clean;
+  if (out.length > 400) out = out.slice(0, 397) + "…";
+  return out;
 }
