@@ -99,6 +99,15 @@ jobs:
 
       - name: Version (SemVer, never backwards)
         run: |
+          # Comparer au point de départ de la branche (merge-base), pas à la pointe de main :
+          # une branche créée avant une release n'a pas « reculé » la version si elle n'y a pas touché.
+          fork=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          if git diff --quiet "$fork" "$HEAD_SHA" -- VERSION; then
+            next=""
+            if [ -x infra/scripts/next-version.sh ]; then next=$(infra/scripts/next-version.sh "$HEAD_SHA" || true); fi
+            echo "::notice::VERSION non modifiée — version calculée au merge (aperçu : ${next:-pas de release})"
+            exit 0
+          fi
           base_v=$(git show "$BASE_SHA:VERSION" 2>/dev/null | tr -d '[:space:]' || true)
           head_v=$(git show "$HEAD_SHA:VERSION" 2>/dev/null | tr -d '[:space:]' || true)
           [ -z "$head_v" ] && { echo "::notice::pas de fichier VERSION"; exit 0; }
