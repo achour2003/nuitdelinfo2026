@@ -160,19 +160,24 @@ describe('Chronoscope shell API', () => {
     // Same modules as the running console, so this view joins the live page.
     shell = await import(/* @vite-ignore */ join(ADMIN, 'js', 'shell.js'));
     core = await import(/* @vite-ignore */ join(ADMIN, 'js', 'core.js'));
-    $('main').innerHTML = `
-      <div role="tablist">
-        <button role="tab" id="tab-log" data-view="log" aria-selected="true">Log</button>
-        <button role="tab" id="tab-probe" data-view="probe" aria-selected="false">Probe</button>
-        <button role="tab" id="tab-broken" data-view="broken" aria-selected="false">Broken</button>
-      </div>
-      <div id="probe-filters" hidden></div>
-      <div id="active-filters"></div>
-      <div id="list-body"><button class="item">first</button><button class="item">second</button></div>`;
+    // Added next to whatever views the page already has, never in place of them.
+    const main = $('main');
+    if (!$('[role="tablist"]')) main.insertAdjacentHTML('beforeend', '<div role="tablist"></div>');
+    $('[role="tablist"]').insertAdjacentHTML(
+      'beforeend',
+      '<button role="tab" id="tab-probe" data-view="probe" aria-selected="false">Probe</button>' +
+        '<button role="tab" id="tab-broken" data-view="broken" aria-selected="false">Broken</button>',
+    );
+    main.insertAdjacentHTML('beforeend', '<div id="probe-filters" hidden></div>');
+    if (!$('#active-filters')) main.insertAdjacentHTML('beforeend', '<div id="active-filters"></div>');
+    if (!$('#list-body')) main.insertAdjacentHTML('beforeend', '<div id="list-body"></div>');
     shell.register({
       view: 'probe',
       filters: '#probe-filters',
-      load: async () => void calls.push('load'),
+      load: async () => {
+        calls.push('load');
+        $('#list-body').replaceChildren(core.h('button', { class: 'item' }, 'first'), core.h('button', { class: 'item' }, 'second'));
+      },
       update: async () => void calls.push('update'),
       leave: () => calls.push('leave'),
       refresh: async () => void calls.push('refresh'),
@@ -186,17 +191,19 @@ describe('Chronoscope shell API', () => {
     shell.register({ view: 'broken', load: async () => Promise.reject(new Error('view exploded')) });
   });
 
+  /** The number key of a tab, as the shell maps them: its position among the tabs. */
+  const keyOf = (id: string) => String($$('[role="tab"]').findIndex((tab) => tab.id === id) + 1);
+
   it('switches views by number key, with their filters, chips and headline metrics', async () => {
-    press('2', document.body);
+    press(keyOf('tab-probe'), document.body);
     await until(() => calls.includes('load'));
-    expect($('#tab-probe').getAttribute('aria-selected')).toBe('true');
-    expect($('#tab-log').getAttribute('aria-selected')).toBe('false');
+    for (const tab of $$('[role="tab"]')) expect(tab.getAttribute('aria-selected'), tab.id).toBe(String(tab.id === 'tab-probe'));
     expect($('#list-body').getAttribute('aria-labelledby')).toBe('tab-probe');
     expect($('#probe-filters').hidden).toBe(false);
-    await until(() => text('#active-filters') === 'component: probe');
+    await until(() => text('#active-filters').includes('component: probe'));
 
     $<HTMLButtonElement>('#active-filters button[aria-label="Remove filter component: probe"]').click();
-    expect(text('#active-filters')).toBe('');
+    expect(text('#active-filters')).not.toContain('component: probe');
 
     shell.renderHeadline();
     expect(text('#headline')).toContain('probes');
@@ -227,7 +234,7 @@ describe('Chronoscope shell API', () => {
   });
 
   it('tells the admin when a view or the stats cannot load', async () => {
-    press('3', document.body);
+    press(keyOf('tab-broken'), document.body);
     expect(calls).toContain('leave');
     await until(() => toasts().some((t) => t.includes('view exploded')));
 
