@@ -48,6 +48,23 @@ describe('POST /logs and GET /logs', () => {
     });
   });
 
+  it("accepts the frontend logger's own format: any frontend zone, and its timestamp", async () => {
+    // Exactly what frontend/src/lib/logger.ts sends.
+    const payload = { timestamp: '2026-12-04T09:59:58.000Z', level: 'error', component: 'frontend.3d', message: 'Babylon engine failed', context: { era: 'e2016' } };
+    expect((await app.inject({ method: 'POST', url: '/logs', payload })).statusCode).toBe(201);
+
+    const [entry] = await logs('?component=frontend.3d');
+    expect(entry).toMatchObject({ component: 'frontend.3d', context: { clientTime: '2026-12-04T09:59:58.000Z', era: 'e2016' } });
+    const stats = (await app.inject({ method: 'GET', url: '/logs/stats?hours=24' })).json();
+    expect(stats.components.find((c: { component: string }) => c.component === 'frontend.3d')).toMatchObject({ status: 'degraded' });
+
+    for (const component of ['frontend.', 'frontendx', 'frontend.UPPER', 'backend.db']) {
+      expect((await app.inject({ method: 'POST', url: '/logs', payload: { ...payload, component } })).statusCode).toBe(400);
+    }
+    expect((await app.inject({ method: 'GET', url: '/logs?component=backend.anticheat' })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/logs?component=nope' })).statusCode).toBe(400);
+  });
+
   it('refuses backend components from the browser', async () => {
     const res = await app.inject({
       method: 'POST',

@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ServerResponse } from 'node:http';
 import {
-  LOG_COMPONENTS,
   LOG_LEVELS,
   type ClientLogBatch,
   type LogQuery,
@@ -13,8 +12,12 @@ import type { LogService, RecordedEvent } from '../logging/logService';
 import { RateLimiter } from '../logging/rateLimiter';
 import { computeStats } from '../logging/stats';
 
-/** The browser may only report frontend errors: it cannot forge backend.* entries. */
-const CLIENT_COMPONENTS = LOG_COMPONENTS.filter((c) => c.startsWith('frontend'));
+/**
+ * The browser may only report frontend errors: it cannot forge backend.* entries.
+ * Any `frontend.<zone>` is accepted (frontend.3d, frontend.runtime…), so a new zone never loses its errors.
+ */
+const CLIENT_COMPONENT = '^frontend(\\.[a-z0-9-]{1,30})?$';
+const ANY_COMPONENT = '^(frontend(\\.[a-z0-9-]{1,30})?|backend\\.[a-z]{1,30})$';
 const MAX_BATCH = 25;
 const HEARTBEAT_MS = 15_000;
 const sessionId = { type: 'string', pattern: '^[A-Za-z0-9_-]{6,64}$' } as const;
@@ -25,11 +28,13 @@ const clientEntry = {
   additionalProperties: false,
   properties: {
     level: { type: 'string', enum: [...LOG_LEVELS] },
-    component: { type: 'string', enum: CLIENT_COMPONENTS },
+    component: { type: 'string', pattern: CLIENT_COMPONENT },
     message: { type: 'string', minLength: 1, maxLength: 2000 },
     context: { type: 'object' },
     requestId: { type: 'string', maxLength: 64 },
     clientTime: { type: 'string', maxLength: 40 },
+    /** Same as clientTime: the name frontend/src/lib/logger.ts uses. */
+    timestamp: { type: 'string', maxLength: 40 },
     breadcrumbs: { type: 'array', maxItems: 30, items: { type: 'object' } },
   },
 } as const;
@@ -40,7 +45,7 @@ const querySchema = {
     since: { type: 'string', format: 'date-time' },
     until: { type: 'string', format: 'date-time' },
     days: { type: 'number', minimum: 0, maximum: 90 },
-    component: { type: 'string', enum: [...LOG_COMPONENTS] },
+    component: { type: 'string', pattern: ANY_COMPONENT },
     level: { type: 'string', enum: [...LOG_LEVELS] },
     requestId: { type: 'string', maxLength: 64 },
     sessionId: { type: 'string', maxLength: 64 },
@@ -79,7 +84,8 @@ export async function logRoutes(app: FastifyInstance, options: LogRoutesOptions)
   });
 
   function ingest(request: FastifyRequest, entries: ClientEntry[], session?: string) {
-    for (const { clientTime, breadcrumbs, ...entry } of entries) {
+    for (const { clientTime: time, timestamp, breadcrumbs, ...entry } of entries as (ClientEntry & { timestamp?: string })[]) {
+      const clientTime = time ?? timestamp;
       service.record({
         ...entry,
         sessionId: session,

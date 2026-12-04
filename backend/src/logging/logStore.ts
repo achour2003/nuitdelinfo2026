@@ -1,6 +1,7 @@
 import {
   LOG_COMPONENTS,
   type ComponentHealth,
+  type LogComponent,
   type LogEntry,
   type LogQuery,
   type NewLogEntry,
@@ -115,11 +116,13 @@ export class LogStore {
               SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS last_hour,
               SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS last_day,
               MAX(timestamp) AS last_error
-       FROM logs WHERE level = 'error' GROUP BY component`,
-      [hourAgo, dayAgo],
+       FROM logs WHERE level = 'error' AND timestamp >= ? GROUP BY component`,
+      [hourAgo, dayAgo, dayAgo],
     );
     const byComponent = new Map(rows.map((row) => [String(row.component), row]));
-    return LOG_COMPONENTS.map((component) => {
+    // The known components always show; a frontend zone appears while it has errors in the last day.
+    const components = [...new Set<LogComponent>([...LOG_COMPONENTS, ...(byComponent.keys() as Iterable<LogComponent>)])];
+    return components.map((component) => {
       const row = byComponent.get(component);
       const errorsLastHour = Number(row?.last_hour ?? 0);
       const errorsLastDay = Number(row?.last_day ?? 0);
