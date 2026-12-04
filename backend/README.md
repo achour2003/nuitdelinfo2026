@@ -64,6 +64,23 @@ console calls them incidents, so they are not confused with the project's GitHub
 Every response carries an `x-request-id` header. A well-formed `x-request-id` sent by the
 browser is reused, so a frontend error and the backend's log of the same call can be joined.
 
+## Chronoscope: the incident console (`/admin/`)
+
+The défi's admin arrives at 10:30 with "users said it crashed yesterday". Chronoscope is built for that minute.
+
+| What the admin needs | What Chronoscope gives |
+|---|---|
+| *How bad is it?* | **Headline**: open incidents, errors, warnings and spikes over 1h / 24h / 7d. |
+| *Is it happening right now?* | **Live**: new entries stream in over Server-Sent Events (`l` pauses and counts what you missed). |
+
+Plain HTML, CSS and ES modules in `admin/`, no build step (`npm run build` copies them to `dist/admin`).
+`js/core.js` holds the state, the API client and the DOM helper: the page is only ever built with
+`createElement` and text nodes, because log text comes from browsers. `js/shell.js` draws what every view
+shares; each view is one module that registers itself, imported by `console.js`. Files are served with a
+strict Content-Security-Policy, and only those found in `admin/` at startup. Behind the reverse proxy the
+console lives at `/api/admin/` and calls the API under `/api`. When the server has an `ADMIN_TOKEN`, the
+console asks for it once and keeps it for the tab.
+
 ## The anti-cheat referee
 
 The browser owns the game (`frontend/src/game/progress.ts`) and syncs its state after every change.
