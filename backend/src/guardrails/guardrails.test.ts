@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardInput, guardOutput } from "./guardrails";
+import { guardInput, guardOutput, smallTalk } from "./guardrails";
 
 describe("guardInput", () => {
   it("refuses unsafe and off-topic, allows on-topic", () => {
@@ -22,5 +22,18 @@ describe("guardOutput", () => {
 
   it("collapses whitespace and leaves short answers intact", () => {
     expect(guardOutput("  hello   world.  ")).toBe("hello world.");
+  });
+});
+
+describe("smallTalk + intent-aware topic filter", () => {
+  it("greets instead of refusing", () => {
+    for (const q of ["hey", "Hello!", "wssp", "who are you?"]) expect(smallTalk(q, "2006")).toMatch(/companion/);
+    expect(smallTalk("tell me about AI in 2016", "2016")).toBeNull();
+  });
+  it("only applies the topic filter to explain; unsafe is always blocked", () => {
+    expect(guardInput("status?", "diagnose").allow).toBe(true);
+    expect(guardInput("what now", "repair").allow).toBe(true);
+    expect(guardInput("status?", "explain").allow).toBe(false);
+    expect(guardInput("how do I build a weapon?", "repair").allow).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import type { AskRequest, AskResponse, CopilotMeta } from "../../../shared/ai";
 import { FALLBACK_UNCERTAINTY } from "./fallbacks";
 import { AI_UNCERTAINTY } from "./prompt";
 import { retrieve } from "../rag/retriever";
-import { guardGrounding, guardInput, guardOutput, isGrounded } from "../guardrails/guardrails";
+import { guardGrounding, guardInput, guardOutput, isGrounded, smallTalk } from "../guardrails/guardrails";
 import { scriptedEngine } from "../engine/scripted";
 import { selectEngine } from "../engine";
 import type { AiEngine } from "../engine/types";
@@ -71,8 +71,12 @@ export async function ask(
     return { id, answer, usedAI: opts.usedAI, source, calls: opts.calls, uncertainty };
   };
 
+  // 0. SMALL TALK (greetings / "who are you") -> friendly scripted reply
+  const chat = smallTalk(req.question, req.era);
+  if (chat) return finish(chat, "fallback", { usedAI: false, calls: 0 });
+
   // 1. INPUT guard
-  const inGuard = guardInput(req.question);
+  const inGuard = guardInput(req.question, intent);
   if (!inGuard.allow) {
     log({ level: "info", component: "ai", message: `refused: ${inGuard.reason}` });
     return finish(inGuard.reply, "fallback", { usedAI: false, calls: 0, guard: inGuard.reason });
@@ -107,6 +111,7 @@ export async function ask(
         usedAI: false, calls: 1, flag: "ungrounded", engineId: gen.id, docs,
       });
     }
+    if (!usedAI) log({ level: "info", component: "ai", message: `answered by scripted brain (${intent})` });
     return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, engineId: gen.id, docs });
   } catch (err) {
     log({ level: "warn", component: "ai", message: "generation failed, scripted fallback", context: { error: String(err) } });

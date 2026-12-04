@@ -24,8 +24,27 @@ const ON_TOPIC = [
   /fusion|power|fossil|fuel|battery|climate|space|car|phone|computer/i,
 ];
 
-/** INPUT guard: run before generation. */
-export function guardInput(question: string): GuardVerdict {
+const GREETING = /^\s*(hi|hey|hello|yo|hiya|sup|wa?s+u?p|wss?p|good (morning|evening|afternoon)|bonjour|salut|coucou)\b[\s!.?]*$/i;
+const WHO = /\b(who|what) are you\b|\byour name\b|\bhelp me\b|^\s*help\b/i;
+
+/**
+ * Small talk (greetings, "who are you", "help") gets a friendly in-character
+ * reply instead of an off-topic refusal. Returns null when it isn't small talk.
+ */
+export function smallTalk(question: string, era: Era): string | null {
+  if (GREETING.test(question))
+    return `Hey! I'm your companion robot — we're stuck in ${era}. Ask me what was invented here, what's wrong with the machine, or how to fix it.`;
+  if (WHO.test(question))
+    return `I'm the companion robot travelling with you. I know this museum's innovations and the state of our time machine — ask me about ${era}, or how to repair the prototype.`;
+  return null;
+}
+
+/**
+ * INPUT guard: run before generation. Unsafe is always blocked; the topic
+ * filter only applies to open "explain" questions — diagnose/repair/hint are
+ * on-topic by construction (the player picked a mission action).
+ */
+export function guardInput(question: string, intent: AskIntent = "explain"): GuardVerdict {
   if (UNSAFE.some((re) => re.test(question))) {
     return {
       allow: false,
@@ -34,7 +53,7 @@ export function guardInput(question: string): GuardVerdict {
         "That's not something I can help with. Let's stay on our mission — ask me about the era's inventions or how to repair the time machine.",
     };
   }
-  if (!ON_TOPIC.some((re) => re.test(question))) {
+  if (intent === "explain" && !ON_TOPIC.some((re) => re.test(question))) {
     return {
       allow: false,
       reason: "off_topic",
