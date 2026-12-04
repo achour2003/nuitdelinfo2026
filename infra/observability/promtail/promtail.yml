@@ -1,0 +1,74 @@
+# Collecte les logs de TOUS les conteneurs de la stack et extrait level/component
+# des lignes JSON (contrat docs/devops.md §5).
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 10s
+        filters:
+          - name: label
+            values: ["com.docker.compose.project=museum"]
+    relabel_configs:
+      - source_labels: [__meta_docker_container_label_com_docker_compose_service]
+        target_label: service
+      # Composant par défaut = service compose ; remplacé par le champ JSON `component` s'il existe.
+      - source_labels: [__meta_docker_container_label_com_docker_compose_service]
+        target_label: component
+      - target_label: project
+        replacement: museum
+    pipeline_stages:
+      # 1. logfmt (Grafana, Loki, Promtail, Prometheus) : level=… msg=… — seulement si la ligne contient level=
+      - match:
+          selector: '{project="museum"} |~ "level=[a-zA-Z]+"'
+          stages:
+            - logfmt:
+                mapping:
+                  level:
+                  msg:
+      # 2. glog (cAdvisor) : "E1203 22:48:10…" → première lettre = niveau
+      - regex:
+          expression: '^(?P<glog>[IWEF])\d{4} '
+      # 3. JSON (backend pino, nginx, Caddy) — prioritaire sur les précédents
+      - match:
+          selector: '{project="museum"} |~ "^\\s*\\{"'
+          stages:
+            - json:
+                expressions:
+                  level: level
+                  component: component
+                  msg: msg
+      # 4. Ligne brute sans niveau qui ressemble à un crash (stack trace Node…) → indice d'erreur
+      - match:
+          selector: '{project="museum"} |~ "(?i)(^\\s+at |uncaught|unhandled|exception|^[a-z]*error:|fatal|panic)"'
+          stages:
+            - template:
+                source: crash_hint
+                template: "1"
+      # 5. Normalisation du niveau : error | warn | info | debug | fatal
+      - template:
+          source: level
+          template: >-
+            {{- $v := ToLower (print .Value) -}}
+            {{- if or (eq $v "60") (eq $v "fatal") (eq $v "crit") (eq $v "critical") (eq $v "panic") -}}fatal
+            {{- else if or (eq $v "50") (eq $v "error") (eq $v "eror") (eq $v "err") -}}error
+            {{- else if or (eq $v "40") (eq $v "warn") (eq $v "warning") -}}warn
+            {{- else if or (eq $v "20") (eq $v "10") (eq $v "debug") (eq $v "dbug") (eq $v "trace") -}}debug
+            {{- else if or (eq $v "30") (eq $v "info") -}}info
+            {{- else if eq (print .glog) "E" -}}error
+            {{- else if eq (print .glog) "W" -}}warn
+            {{- else if eq (print .glog) "F" -}}fatal
+            {{- else if eq (print .crash_hint) "1" -}}error
+            {{- else -}}info{{- end -}}
+      - labels:
+          level:
+          component:
