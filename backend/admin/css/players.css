@@ -1,0 +1,10 @@
+/* Chronoscope players: the anti-cheat referee. */
+
+.item.player .title { font-family: var(--mono); font-weight: 500; font-size: 13px; }
+.referee-summary { display: grid; gap: 8px; padding: 6px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.referee-summary p { margin: 0; }
+.rule-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.rule-chips li { display: inline-flex; align-items: center; gap: 5px; cursor: help; }
+.rule-chips .count { font-family: var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
+.timeline .finding { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.timeline .finding code { color: var(--brass-hi); }
