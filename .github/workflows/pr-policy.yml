@@ -111,8 +111,10 @@ jobs:
               echo "::error::VERSION recule ($base_v → $head_v)"; echo "fail=1" >> "$GITHUB_ENV"; exit 0
             fi
             echo "Nouvelle version : $base_v → $head_v (tag v$head_v créé au merge)"
-          elif [[ "$TITLE" =~ ^(feat|fix|perf)(\(|!|:) ]]; then
-            echo "::warning::PR $TITLE sans bump de VERSION ($base_v) — feat → MINOR, fix/perf → PATCH (docs/devops.md §4)."
+          elif [ -x infra/scripts/next-version.sh ]; then
+            # Plus besoin de toucher VERSION : la release la calcule au merge (aperçu ci-dessous).
+            next=$(infra/scripts/next-version.sh "$HEAD_SHA" || true)
+            echo "::notice::Version au merge (aperçu) : ${next:-pas de release (aucun feat/fix/perf)}"
           fi
 
       - name: Verdict
