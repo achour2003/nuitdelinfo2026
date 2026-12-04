@@ -1,0 +1,31 @@
+# Observabilité sur k3s (namespace museum) — réutilise les mêmes fichiers que la stack Compose :
+# loki/loki.yml, grafana/dashboards/*.json, grafana/provisioning/dashboards/dashboards.yml.
+#   kubectl apply -k infra/observability          (voir infra/observability/k8s/README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: museum
+
+resources:
+  - k8s/loki.yaml
+  - k8s/alloy.yaml
+  - k8s/prometheus.yaml
+  - k8s/grafana.yaml
+
+configMapGenerator:
+  - name: loki-config
+    files: [loki/loki.yml]
+  - name: alloy-config
+    files: [k8s/config.alloy]
+  - name: prometheus-config
+    files: [k8s/prometheus.yml]
+  - name: grafana-datasources
+    files: [datasources.yml=k8s/grafana-datasources.yml]
+  - name: grafana-dashboard-providers
+    files: [grafana/provisioning/dashboards/dashboards.yml]
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/cafe-errors.json
+
+# Le suffixe de hash fait redémarrer le pod quand sa config change.
+labels:
+  - pairs: { app.kubernetes.io/part-of: museum-obs }
