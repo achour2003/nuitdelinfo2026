@@ -91,19 +91,40 @@ export async function ask(
   }
 }
 
-/** Data for the "How our copilot works" page (défi A). */
+/**
+ * Data for the "How our copilot works" page (défi A). TRUTHFUL about where data
+ * goes — it reflects the actually-selected engine (hosted vs local vs scripted).
+ */
 export function copilotMeta(): CopilotMeta {
+  const engine = selectEngine();
+  const id = engine.id;
+  const isAI = id !== "scripted";
+
+  let dataSent: string;
+  if (id.startsWith("foundry")) {
+    dataSent =
+      "Your question, the current era, and your game progress go to our backend, " +
+      "which calls our hosted open-weight model (Microsoft Foundry / Azure, EU). " +
+      "No API key in the browser; no personal data; no account needed.";
+  } else if (id.startsWith("ollama")) {
+    dataSent =
+      "Your question, era, and progress go to our own self-hosted model (EU server). " +
+      "No third-party LLM, no API key in the browser, no personal data.";
+  } else {
+    dataSent =
+      "Everything stays on-device: your question, era, and progress. " +
+      "No cloud, no API key, no personal data leaves the app.";
+  }
+
   return {
-    model: aiAvailable() ? MODEL : "local (scripted + RAG floor; WebLLM in browser)",
-    aiEnabled: aiAvailable(),
-    dataSent:
-      "Everything stays on-device: your question, the current era, and your game progress. " +
-      "No cloud, no API key, no personal data leaves the app.",
-    callsPerAction: 1,
+    model: isAI ? id : "local scripted + RAG (offline floor)",
+    aiEnabled: isAI,
+    dataSent,
+    callsPerAction: isAI ? 1 : 0,
     knownLimits: [
       "Answers are grounded in our inventions database; it refuses when it has no reliable fact.",
       "Eras 2026 and 2036 are projections, not certainties.",
-      "Works offline with scripted answers if the local model is unavailable.",
+      "Falls back to scripted answers if the model is slow or unavailable.",
       "Only knows the museum / time-travel mission; it refuses off-topic or unsafe requests.",
     ],
   };
