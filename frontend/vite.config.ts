@@ -1,16 +1,18 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// Backend (Fastify) runs on :3000 in dev. The browser only ever talks to our own
-// backend routes — never to Anthropic directly (défi A: no API key in the browser).
+// Contract (docs/devops.md §5): the browser calls the backend through the relative /api prefix.
+// In prod Caddy strips /api; in dev this proxy does the same towards Fastify on :3000.
+// Never Anthropic directly (défi A: no API key in the browser).
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:3000';
-const proxied = ['/ai', '/logs', '/progress', '/score'];
 
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: Object.fromEntries(proxied.map((p) => [p, { target: BACKEND, changeOrigin: true }])),
+    proxy: {
+      '/api': { target: BACKEND, changeOrigin: true, rewrite: (path) => path.replace(/^\/api/, '') },
+    },
   },
   build: {
     chunkSizeWarningLimit: 6000,
