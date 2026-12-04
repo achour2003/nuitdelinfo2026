@@ -56,7 +56,7 @@ function playerRow(player, index) {
       dataset: { index: String(index) },
       onclick: () => {
         state.cursor = index;
-        openPlayer(player.playerId);
+        void openPlayer(player.playerId); // reports its own failure in a toast
       },
     },
     h(
