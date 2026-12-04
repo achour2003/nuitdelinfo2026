@@ -17,6 +17,15 @@ describe("pipeline routing + groundedness (regressions from live Phi tests)", ()
     expect(res.answer.toLowerCase()).toContain("power cell");
     expect(res.answer).toContain("can't jump yet"); // authored text not truncated
     expect(res.usedAI).toBe(false);
+    // AI is online: don't claim "offline mode" for a deliberate scripted answer
+    expect(res.uncertainty).not.toMatch(/offline/i);
+    expect(res.uncertainty).toMatch(/game state/i);
+  });
+
+  it("greeting is not labelled offline", async () => {
+    const { engine } = fakeAI("unused");
+    const res = await ask({ question: "hey", era: "2006", intent: "explain" }, undefined, engine);
+    expect(res.uncertainty).not.toMatch(/offline/i);
   });
 
   it("repair never reaches the model", async () => {

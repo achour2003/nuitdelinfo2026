@@ -26,6 +26,10 @@ const noopLog: LogFn = () => {};
  * Engine comes from env (Foundry Phi-4-mini / Ollama / scripted floor). Only
  * "explain" reaches the model; game-state intents stay deterministic.
  */
+const SMALL_TALK_NOTE = "Just saying hi — no AI needed for that.";
+const GAME_STATE_NOTE =
+  "This comes straight from the mission's game state, not the AI — so it's always exact.";
+
 export async function ask(
   req: AskRequest,
   log: LogFn = noopLog,
@@ -45,6 +49,7 @@ export async function ask(
       flag?: string; // non-refusal guardrail event, e.g. "ungrounded"
       engineId?: string; // engine that actually generated
       docs?: { title: string; score: number }[];
+      note?: string; // why a scripted answer was used on purpose (not an outage)
     },
   ): AskResponse => {
     trace({
@@ -67,13 +72,13 @@ export async function ask(
         ? "I checked the AI's answer against my museum facts and gave you the verified version."
         : opts.usedAI
         ? AI_UNCERTAINTY
-        : FALLBACK_UNCERTAINTY;
+        : opts.note ?? FALLBACK_UNCERTAINTY;
     return { id, answer, usedAI: opts.usedAI, source, calls: opts.calls, uncertainty };
   };
 
   // 0. SMALL TALK (greetings / "who are you") -> friendly scripted reply
   const chat = smallTalk(req.question, req.era);
-  if (chat) return finish(chat, "fallback", { usedAI: false, calls: 0 });
+  if (chat) return finish(chat, "fallback", { usedAI: false, calls: 0, note: SMALL_TALK_NOTE });
 
   // 1. INPUT guard
   const inGuard = guardInput(req.question, intent);
@@ -112,7 +117,9 @@ export async function ask(
       });
     }
     if (!usedAI) log({ level: "info", component: "ai", message: `answered by scripted brain (${intent})` });
-    return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, engineId: gen.id, docs });
+    // Scripted ON PURPOSE (game state) while the AI is online -> say so, not "offline".
+    const note = !usedAI && engine.id !== "scripted" ? GAME_STATE_NOTE : undefined;
+    return finish(answer, usedAI ? "ai" : "fallback", { usedAI, calls: usedAI ? 1 : 0, engineId: gen.id, docs, note });
   } catch (err) {
     log({ level: "warn", component: "ai", message: "generation failed, scripted fallback", context: { error: String(err) } });
     const res = await scriptedEngine.generate(input);
