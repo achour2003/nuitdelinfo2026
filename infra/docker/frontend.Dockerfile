@@ -6,7 +6,8 @@ WORKDIR /app
 COPY shared ./shared
 COPY frontend/package*.json ./frontend/
 WORKDIR /app/frontend
-RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+# Lockfile obligatoire (versions figées) ; pas de scripts d'installation des dépendances.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend ./
 # En prod, le navigateur appelle le backend via le préfixe relatif /api (Ingress : /api/* → backend).
 ARG VITE_API_BASE=/api
