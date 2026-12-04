@@ -29,6 +29,7 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
       PR: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -47,6 +48,8 @@ jobs:
       - name: Linked issue (Closes #N)
         run: |
           if [[ ",$LABELS," == *",no-issue,"* ]]; then echo "::notice::label no-issue — vérification sautée"; exit 0; fi
+          # Dependabot ne peut pas lier d'issue ; ses PR restent soumises aux autres règles.
+          if [ "$AUTHOR" = "dependabot[bot]" ]; then echo "::notice::PR Dependabot — vérification d'issue sautée"; exit 0; fi
           if ! grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' <<<"$BODY"; then
             echo "::error::Le corps de la PR doit contenir 'Closes #N' (l'issue se fermera au merge). Sinon label 'no-issue'."
             echo "fail=1" >> "$GITHUB_ENV"
