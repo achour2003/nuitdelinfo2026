@@ -131,3 +131,156 @@ describe('Chronoscope console', () => {
     $<HTMLDialogElement>('#help-dialog').close();
   });
 });
+
+/** The shell's contract with the views (#20 parts 7 to 9), driven by a stand-in view. */
+describe('Chronoscope shell API', () => {
+  /** What the tests use of the plain-JS modules (they have no type declarations). */
+  interface Shell {
+    register(feature: object): void;
+    renderFilters(): void;
+    renderHeadline(): void;
+  }
+  interface Core {
+    api(path: string): Promise<unknown>;
+    ago(iso: string): string;
+    plural(n: number, word: string): string;
+    short(text: string, max?: number): string;
+    h(tag: string, props?: Record<string, unknown>, ...children: unknown[]): HTMLElement;
+    tag(text: string, cls?: string): HTMLElement;
+    fact(label: string, value: string, small?: string): HTMLElement;
+    withKey(label: string, key: string): unknown[];
+    toast(title: string, text: string, tone?: string, onClick?: () => void): void;
+  }
+  let shell: Shell;
+  let core: Core;
+  const calls: string[] = [];
+  let showChip = true;
+
+  beforeAll(async () => {
+    // Same modules as the running console, so this view joins the live page.
+    shell = await import(/* @vite-ignore */ join(ADMIN, 'js', 'shell.js'));
+    core = await import(/* @vite-ignore */ join(ADMIN, 'js', 'core.js'));
+    $('main').innerHTML = `
+      <div role="tablist">
+        <button role="tab" id="tab-log" data-view="log" aria-selected="true">Log</button>
+        <button role="tab" id="tab-probe" data-view="probe" aria-selected="false">Probe</button>
+        <button role="tab" id="tab-broken" data-view="broken" aria-selected="false">Broken</button>
+      </div>
+      <div id="probe-filters" hidden></div>
+      <div id="active-filters"></div>
+      <div id="list-body"><button class="item">first</button><button class="item">second</button></div>`;
+    shell.register({
+      view: 'probe',
+      filters: '#probe-filters',
+      load: async () => void calls.push('load'),
+      update: async () => void calls.push('update'),
+      leave: () => calls.push('leave'),
+      refresh: async () => void calls.push('refresh'),
+      render: () => calls.push('render'),
+      metrics: (metric: (value: number, label: string, tone?: string) => HTMLElement) => [metric(3, 'probes', 'alert')],
+      chips: (chip: (label: string, clear: () => void) => HTMLElement) =>
+        showChip ? [chip('component: probe', () => ((showChip = false), shell.renderFilters()))] : [],
+      keys: { x: () => calls.push('x') },
+      onEntry: (event: { entry: { level: string } }) => calls.push(`entry:${event.entry.level}`),
+    });
+    shell.register({ view: 'broken', load: async () => Promise.reject(new Error('view exploded')) });
+  });
+
+  it('switches views by number key, with their filters, chips and headline metrics', async () => {
+    press('2', document.body);
+    await until(() => calls.includes('load'));
+    expect($('#tab-probe').getAttribute('aria-selected')).toBe('true');
+    expect($('#tab-log').getAttribute('aria-selected')).toBe('false');
+    expect($('#list-body').getAttribute('aria-labelledby')).toBe('tab-probe');
+    expect($('#probe-filters').hidden).toBe(false);
+    await until(() => text('#active-filters') === 'component: probe');
+
+    $<HTMLButtonElement>('#active-filters button[aria-label="Remove filter component: probe"]').click();
+    expect(text('#active-filters')).toBe('');
+
+    shell.renderHeadline();
+    expect(text('#headline')).toContain('probes');
+  });
+
+  it('moves through the list and runs view shortcuts, but not while typing', () => {
+    press('j', document.body);
+    expect(document.activeElement?.textContent).toBe('first');
+    press('j');
+    press('j');
+    expect(document.activeElement?.textContent).toBe('second');
+    press('k');
+    expect(document.activeElement?.textContent).toBe('first');
+    press('x', document.body);
+    expect(calls).toContain('x');
+
+    const input = $<HTMLInputElement>('#token-input');
+    calls.length = 0;
+    press('x', input);
+    expect(calls).not.toContain('x');
+  });
+
+  it('hands live entries to the views, then catches up the counts', async () => {
+    calls.length = 0;
+    FakeEventSource.last!.emit('entry', { entry: { id: 9, timestamp: new Date().toISOString(), level: 'error', component: 'backend.db', message: 'live' } });
+    expect(calls).toContain('entry:error');
+    await until(() => calls.includes('refresh') && calls.includes('update'));
+  });
+
+  it('tells the admin when a view or the stats cannot load', async () => {
+    press('3', document.body);
+    expect(calls).toContain('leave');
+    await until(() => toasts().some((t) => t.includes('view exploded')));
+
+    vi.stubGlobal('fetch', async () => new Response('down', { status: 503, statusText: 'Service Unavailable' }));
+    $$('.segmented button').find((b) => b.textContent === '1h')!.click();
+    await until(() => toasts().some((t) => t.includes('503 Service Unavailable on /logs/stats')));
+  });
+
+  it('keeps asking for the token: Esc does not close the prompt', async () => {
+    const dialog = $<HTMLDialogElement>('#token-dialog');
+    vi.stubGlobal('fetch', async () => new Response('', { status: 401 }));
+    const pending = core.api('/issues');
+    await until(() => dialog.open);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    // An empty token is not accepted.
+    $<HTMLInputElement>('#token-input').value = '  ';
+    $<HTMLFormElement>('#token-form').requestSubmit();
+    expect(dialog.open).toBe(true);
+    vi.stubGlobal('fetch', async () => new Response('plain', { status: 200, headers: { 'content-type': 'text/plain' } }));
+    $<HTMLInputElement>('#token-input').value = 'new-token';
+    $<HTMLFormElement>('#token-form').requestSubmit();
+    await expect(pending).resolves.toBe('plain');
+    expect(FakeEventSource.last?.url).toBe('/logs/stream?token=new-token');
+  });
+
+  it('formats and builds what the views show', () => {
+    const now = Date.now();
+    const at = (seconds: number) => new Date(now - seconds * 1000).toISOString();
+    expect(core.ago(at(10))).toBe('just now');
+    expect(core.ago(at(5 * 60))).toBe('5 minutes ago');
+    expect(core.ago(at(2 * 3600))).toBe('2 hours ago');
+    expect(core.ago(at(3 * 86400))).toBe('3 days ago');
+    expect(core.plural(1, 'spike')).toBe('1 spike');
+    expect(core.plural(2, 'spike')).toBe('2 spikes');
+    expect(core.short('a'.repeat(100), 10)).toBe(`${'a'.repeat(9)}…`);
+    expect(core.short('short')).toBe('short');
+
+    const el = core.h('p', { dataset: { id: '7' }, style: { color: 'red' }, hidden: true, title: null }, 'a', [null, ['b']], 1);
+    expect(el.outerHTML).toBe('<p data-id="7" style="color: red;" hidden="">ab1</p>');
+    expect(core.tag('error', 'error').className).toBe('tag error');
+    expect(core.fact('Owner', 'Achour', 'who to ping').textContent).toBe('OwnerAchourwho to ping');
+    expect(core.h('div', {}, ...core.withKey('Resolve', 'r')).innerHTML).toBe('Resolve <kbd aria-hidden="true">r</kbd>');
+  });
+
+  it('makes clickable toasts and keeps only the last four', () => {
+    const clicked = vi.fn();
+    core.toast('New incident', 'backend.db', 'error', clicked);
+    $$('#toasts button.toast').at(-1)!.click();
+    expect(clicked).toHaveBeenCalledOnce();
+    for (let i = 0; i < 6; i += 1) core.toast(`t${i}`, '');
+    expect($$('#toasts .toast')).toHaveLength(4);
+  });
+});
+
