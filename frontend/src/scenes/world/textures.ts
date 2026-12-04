@@ -163,7 +163,7 @@ export function drawTikoFace(tex: DynamicTexture, mood: Mood): void {
     if (mood === 'happy' || mood === 'proud') {
       ctx.arc(x, ey + 10, 26, Math.PI * 1.1, Math.PI * 1.9);
     } else if (mood === 'worried') {
-      ctx.moveTo(x - 24, ey - 8 + (x < w / 2 ? 0 : 0));
+      ctx.moveTo(x - 24, ey - 8);
       ctx.lineTo(x + 24, ey + (x < w / 2 ? 10 : -10) - 8);
     } else if (mood === 'thinking') {
       ctx.moveTo(x - 24, ey);
