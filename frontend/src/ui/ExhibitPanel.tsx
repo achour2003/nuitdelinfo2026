@@ -4,6 +4,7 @@ import { Tiko } from '../companion/Tiko';
 import type { Field, Innovation } from '../game/types';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { Modal } from './Modal';
+import { ObjectTurntable } from './Specimen';
 
 const FIELD_ICON: Record<Field, string> = {
   Communication: '📡',
@@ -52,20 +53,23 @@ export function ExhibitPanel({ exhibit, accent, onClose }: { exhibit: Innovation
 
   return (
     <Modal title={exhibit.title} kicker={`${exhibit.year} · ${exhibit.field}`} accent={accent} onClose={onClose} wide>
-      <div className="present">
-        <div className="present__tiko" aria-hidden="true">
-          <Tiko mood="happy" size={74} animated={!reduced} />
-        </div>
-        <div className="present__speech">
-          <p className="present__who">
-            Tiko présente <span aria-hidden="true">{FIELD_ICON[exhibit.field]}</span>
-            {exhibit.speculative && <span className="tag tag--spec">Futur imaginé</span>}
-          </p>
-          <p className="present__text" aria-hidden="true">
-            {typed}
-            {typed.length < exhibit.summary.length && <span className="caret" />}
-          </p>
-          <p className="sr-only">{exhibit.summary}</p>
+      <div className="exhibit-intro">
+        <ObjectTurntable exhibit={exhibit} key={exhibit.id} />
+        <div className="present">
+          <div className="present__tiko" aria-hidden="true">
+            <Tiko mood="happy" size={74} animated={!reduced} />
+          </div>
+          <div className="present__speech">
+            <p className="present__who">
+              Tiko présente <span aria-hidden="true">{FIELD_ICON[exhibit.field]}</span>
+              {exhibit.speculative && <span className="tag tag--spec">Futur imaginé</span>}
+            </p>
+            <p className="present__text" aria-hidden="true">
+              {typed}
+              {typed.length < exhibit.summary.length && <span className="caret" />}
+            </p>
+            <p className="sr-only">{exhibit.summary}</p>
+          </div>
         </div>
       </div>
 
@@ -73,6 +77,7 @@ export function ExhibitPanel({ exhibit, accent, onClose }: { exhibit: Innovation
         <section className="exhibit__impact">
           <h3>Pourquoi ça compte</h3>
           <p>{exhibit.impact}</p>
+          {exhibit.id === 'smart-city' && <a href="https://docs.fcc.gov/public/attachments/DA-26-113A1.pdf" target="_blank" rel="noreferrer">Lire l’avis de la FCC (PDF)</a>}
         </section>
         <section className="clue-card" aria-label="Indice de réparation">
           <h3>

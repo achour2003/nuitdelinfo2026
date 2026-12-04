@@ -1,5 +1,7 @@
 import type { Innovation, SceneId } from '../game/types';
 import { ARCADE_ID, MACHINE_ID, visualFor } from './eraConfig';
+import { Specimen } from '../ui/Specimen';
+import type { CSSProperties } from 'react';
 
 
 /**
@@ -23,7 +25,10 @@ export function LiteRoom({
 }) {
   const v = visualFor(sceneId);
   return (
-    <div className={`lite-room lite-room--${v.style}`} style={{ background: v.css }}>
+    <div className={`lite-room lite-room--${v.style}`} style={{
+      '--era': v.accent,
+      '--gallery-art': `url("${import.meta.env.BASE_URL}art/${sceneId === 'home2046' ? 'window-e2036' : sceneId}.webp")`,
+    } as CSSProperties}>
       <div className="lite-room__banner">
         <strong>{v.title}</strong>
         <span>{v.subtitle}</span>
@@ -34,9 +39,9 @@ export function LiteRoom({
             <button
               type="button"
               className={`lite-exhibit ${discovered.includes(x.id) ? 'lite-exhibit--found' : ''}`}
-              style={{ borderColor: v.accent }}
               onClick={() => onActivate(x.id)}
             >
+              <Specimen exhibit={x} />
               <span className="lite-exhibit__year">{x.year}</span>
               <span className="lite-exhibit__title">{x.title}</span>
               <span className="lite-exhibit__field">
@@ -54,7 +59,7 @@ export function LiteRoom({
         </button>
       )}
       {exhibits.length > 0 && (
-        <button type="button" className="lite-machine" style={{ boxShadow: `0 0 40px ${v.accent}` }} onClick={() => onActivate(MACHINE_ID)}>
+        <button type="button" className="lite-machine" onClick={() => onActivate(MACHINE_ID)}>
           <span aria-hidden="true">⌛</span> Station de réparation <small>({components}/4 composants)</small>
         </button>
       )}

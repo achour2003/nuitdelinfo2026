@@ -1,3 +1,4 @@
+import { Soundscape } from './ui/Soundscape';
 import { Suspense, lazy } from 'react';
 import { CompanionProvider } from './companion/CompanionContext';
 import { CompanionPanel } from './companion/CompanionPanel';
@@ -30,6 +31,7 @@ export function App() {
         </ErrorBoundary>
         <ErrorBoundary name="companion">
           <CompanionPanel />
+          <Soundscape />
         </ErrorBoundary>
       </CompanionProvider>
     </GameProvider>

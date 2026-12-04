@@ -19,7 +19,7 @@ const pending: LogEntry[] = [];
 let transport: (entry: LogEntry) => Promise<void> = defaultTransport;
 
 function apiBase(): string {
-  return import.meta.env?.VITE_API_BASE ?? '';
+  return import.meta.env?.VITE_API_BASE ?? '/api';
 }
 
 async function defaultTransport(entry: LogEntry): Promise<void> {

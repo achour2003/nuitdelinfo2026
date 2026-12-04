@@ -20,6 +20,7 @@ export type ProgressAction =
   | { type: 'START_ARCADE' }
   | { type: 'ARCADE_WON' }
   | { type: 'START_EXAM' }
+  | { type: 'FRAGMENTS_ASSEMBLED' }
   | { type: 'EXAM_PASSED' }
   | { type: 'CANCEL' }
   | { type: 'JUMP_DONE' }
@@ -74,6 +75,8 @@ export function progressReducer(state: Progress, action: ProgressAction): Progre
       return state.phase === 'arcade' ? { ...state, phase: 'explore', componentsEarned: withComponent(state) } : state;
     case 'START_EXAM':
       return canStartExam(state) ? { ...state, phase: 'exam' } : state;
+    case 'FRAGMENTS_ASSEMBLED':
+      return state.phase === 'exam' && !hasRoomComponent(state) ? { ...state, componentsEarned: withComponent(state) } : state;
     case 'EXAM_PASSED':
       if (state.phase !== 'exam') return state;
       return { ...state, componentsEarned: withComponent(state), phase: isLastEra(state) ? 'ending' : 'jumping' };
