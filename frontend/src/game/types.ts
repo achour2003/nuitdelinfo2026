@@ -11,6 +11,7 @@ export type ModelKind =
   | 'phone'
   | 'dna'
   | 'brain'
+  | 'network'
   | 'car'
   | 'globe'
   | 'rocket'
