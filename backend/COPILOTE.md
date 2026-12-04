@@ -21,16 +21,20 @@ npm start                                             # backend + UIs on :3001
 
 ## Test it
 ```bash
-npm test                         # 36 unit/route tests (offline)
+npm test                         # 49 unit/route tests (offline)
 npx tsx eval/run-eval.ts         # offline eval -> /ui/dashboard
-npx tsx eval/live-smoke.ts       # 9 real calls to Phi (happy + edge + trap), fills Langfuse
+npx tsx eval/live-smoke.ts       # 10 real calls to Phi (facts, game state, trap, chit-chat, off-topic, unsafe)
 ```
 
-## Pipeline (`src/ai/ask.ts`)
-input guard (unsafe/off-topic) → RAG retrieve (`src/rag`) → grounding guard (no fact → refuse)
-→ route (only `explain` hits the model; diagnose/repair/hint stay deterministic)
-→ generate → output guard (≤2 sentences) → **groundedness check** (answer must overlap
-retrieved facts, else the verified answer is served) → trace (JSONL + Langfuse).
+## Pipeline (`src/ai/ask.ts`) — free to talk, not free to invent
+safety guard (unsafe → blocked) → RAG retrieve (`src/rag`) → **generate** with a persona prompt
+(mission state + museum facts + last 6 chat turns, all intents) → output guard (≤3 sentences)
+→ **verifier** (`verifyAnswer`): rejects invented years / percentages, unknown names on museum
+topics, and repair answers that skip the real component → the scripted answer is served instead
+→ trace (JSONL + Langfuse). AI down / rate-limited → strict scripted floor (unchanged).
+
+The `uncertainty` line says which case you're in: chit-chat, verified fact, best guess
+(outside the records), game state in the AI's words, or scripted floor.
 
 ## Known limits / gotchas
 - Foundry deployment: **10 requests/min** — over that, answers fall back to scripted (no crash).
