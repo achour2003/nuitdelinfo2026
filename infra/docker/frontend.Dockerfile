@@ -15,7 +15,7 @@ ENV VITE_API_BASE=${VITE_API_BASE}
 RUN npm run build
 
 # Branche mainline maintenue + correctifs de sécurité Alpine appliqués au build (Trivy bloque les CRITICAL).
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 USER root
 RUN apk upgrade --no-cache
 USER 101
