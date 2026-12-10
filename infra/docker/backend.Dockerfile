@@ -2,13 +2,13 @@
 # Backend Fastify — contexte de build = racine du repo (pour /shared).
 # Contrat : docs/devops.md §5 (PORT, /health, logs JSON stdout, DB_PATH).
 
-FROM node:22-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app/backend
 COPY backend/package*.json ./
 # Lockfile obligatoire (versions figées) ; pas de scripts d'installation des dépendances.
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY shared ./shared
 COPY --from=deps /app/backend/node_modules ./backend/node_modules
@@ -16,7 +16,7 @@ COPY backend ./backend
 WORKDIR /app/backend
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 ENV NODE_ENV=production PORT=3000 DB_PATH=/app/data/museum.db
 WORKDIR /app/backend
 # npm/npx ne servent pas à l'exécution et embarquent leurs propres dépendances vulnérables
